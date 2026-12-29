@@ -1,8 +1,14 @@
 "use client";
+import { readApi } from "@/lib/readApi";
+import Replies from "@/components/Replies";
+import {useSession} from "next-auth/react";
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
+import Link from '@/components/IntentLink';
 
 export default function CommunityPage() {
+  const {data:session}=useSession();
+  const [category,filter]=useState("")
+  const [error,report]=useState("")
   const [posts, setPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -17,36 +23,30 @@ export default function CommunityPage() {
     fetchPosts();
   }, []);
 
+  const visible=posts.filter(post=>!category||[post.title,post.preview,...(post.tags||[])].join(" ").toLowerCase().includes(category.toLowerCase()))
   const fetchPosts = async () => {
     try {
-      const res = await fetch('/api/community');
+      const res = await readApi('/api/community');
+      if(!res.ok)throw Error();
       if (res.ok) {
         const data = await res.json();
         setPosts(data);
       }
     } catch (err) {
-      console.error(err);
+      report("Discussions are temporarily offline. You can still use Study Studio rooms.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleUpvote = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    // Optimistic UI update
-    setPosts(posts.map(p => p._id === id ? { ...p, likes: p.likes + 1 } : p));
-    try {
-      await fetch('/api/community', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ _id: id, action: 'upvote' })
-      });
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleUpvote=async(id:string,e:React.MouseEvent)=>{
+ e.stopPropagation();
+ if(!session){location.href="/login";return}
+ const voted=posts.find(p=>p._id===id)?.voted;
+ try{const r=await fetch("/api/community",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({_id:id,action:voted?"unvote":"upvote"})});if(!r.ok)throw Error();const update=await r.json();setPosts(list=>list.map(p=>p._id===id?{...p,...update}:p));report("")}
+ catch{report("Vote could not be saved. Try again.")}
+ };
+ const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle || !newPreview) return;
     
@@ -61,7 +61,6 @@ export default function CommunityPage() {
         body: JSON.stringify({
           title: newTitle,
           preview: newPreview,
-          author: JSON.parse(sessionStorage.getItem('eduverse_user') || '{}').name || 'Anonymous Student',
           tags: parsedTags
         })
       });
@@ -71,10 +70,10 @@ export default function CommunityPage() {
         setNewTitle('');
         setNewPreview('');
         setNewTags('');
-        fetchPosts(); // Refresh list
-      }
+        filter("");report("");fetchPosts();
+      }else{alert("Unable to publish. Please retry later.")}
     } catch (err) {
-      console.error(err);
+      report("Unable to publish. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -95,72 +94,72 @@ export default function CommunityPage() {
   };
 
   return (
-    <div style={{ backgroundColor: '#f3f4f6', minHeight: '100vh', padding: '100px 20px 40px', position: 'relative' }}>
+    <div style={{ backgroundColor: 'var(--surface-soft, #f3f4f6)', minHeight: '100vh', padding: '100px 20px 40px', position: 'relative' }}>
       <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
         
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: '32px' }}>
           <div>
             <Link href="/dashboard" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: '#6c5ce7', textDecoration: 'none', marginBottom: '16px', fontWeight: 600 }}>
               <i className="fas fa-arrow-left"></i> Back to Dashboard
             </Link>
-            <h1 style={{ fontFamily: 'Outfit, sans-serif', color: '#1a1a2e', fontSize: '2.5rem', margin: 0 }}>Community Hub</h1>
-            <p style={{ color: '#8892b0', margin: '8px 0 0 0' }}>Join the discussion with fellow students and mentors.</p>
+            <h1 style={{ fontFamily: 'Outfit, sans-serif', color: 'var(--text-dark)', fontSize: '2.5rem', margin: 0 }}>Community Hub</h1>
+            <p style={{ color: 'var(--text-body)', margin: '8px 0 0 0' }}>Join the discussion with fellow students and mentors.</p>
           </div>
-          <button onClick={() => setIsModalOpen(true)} style={{ padding: '12px 24px', background: '#6c5ce7', color: 'white', border: 'none', borderRadius: '8px', fontSize: '1rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 12px rgba(108,92,231,0.3)' }}>
+          <button onClick={() => session?setIsModalOpen(true):location.assign("/login")} style={{ padding: '12px 24px', background: '#6c5ce7', color: 'white', border: 'none', borderRadius: '8px', fontSize: '1rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 12px rgba(108,92,231,0.3)' }}>
             <i className="fas fa-plus"></i> New Discussion
           </button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '250px 1fr', gap: '32px' }}>
+        {error&&<p role='status'>{error}</p>}<div className='community-grid' style={{ display: 'grid', gridTemplateColumns: '250px 1fr', gap: '32px' }}>
           
           {/* Sidebar */}
-          <div style={{ background: 'white', borderRadius: '16px', padding: '24px', border: '1px solid rgba(108,92,231,0.08)', height: 'fit-content' }}>
-            <h3 style={{ fontSize: '1.1rem', color: '#1a1a2e', marginBottom: '16px' }}>Topics</h3>
+          <div style={{ background: 'var(--panel, white)', borderRadius: '16px', padding: '24px', border: '1px solid rgba(108,92,231,0.08)', height: 'fit-content' }}>
+            <h3 style={{ fontSize: '1.1rem', color: 'var(--text-dark)', marginBottom: '16px' }}>Topics</h3>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <li><a href="#" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', background: 'rgba(108,92,231,0.1)', color: '#6c5ce7', borderRadius: '8px', fontWeight: 600, textDecoration: 'none' }}><i className="fas fa-globe"></i> All Discussions</a></li>
-              <li><a href="#" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', color: '#4a4a6a', borderRadius: '8px', textDecoration: 'none' }}><i className="fas fa-code"></i> Web Development</a></li>
-              <li><a href="#" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', color: '#4a4a6a', borderRadius: '8px', textDecoration: 'none' }}><i className="fas fa-database"></i> Data Science</a></li>
-              <li><a href="#" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', color: '#4a4a6a', borderRadius: '8px', textDecoration: 'none' }}><i className="fas fa-paint-brush"></i> UI/UX Design</a></li>
-              <li><a href="#" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', color: '#4a4a6a', borderRadius: '8px', textDecoration: 'none' }}><i className="fas fa-briefcase"></i> Career Advice</a></li>
+              <li><a href="#discussion-list" onClick={()=>filter("")} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', background: 'rgba(108,92,231,0.1)', color: '#6c5ce7', borderRadius: '8px', fontWeight: 600, textDecoration: 'none' }}><i className="fas fa-globe"></i> All Discussions</a></li>
+              <li><a href="#discussion-list" onClick={()=>filter("Web Development")} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', color: 'var(--text-body)', borderRadius: '8px', textDecoration: 'none' }}><i className="fas fa-code"></i> Web Development</a></li>
+              <li><a href="#discussion-list" onClick={()=>filter("Data Science")} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', color: 'var(--text-body)', borderRadius: '8px', textDecoration: 'none' }}><i className="fas fa-database"></i> Data Science</a></li>
+              <li><a href="#discussion-list" onClick={()=>filter("UI/UX Design")} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', color: 'var(--text-body)', borderRadius: '8px', textDecoration: 'none' }}><i className="fas fa-paint-brush"></i> UI/UX Design</a></li>
+              <li><a href="#discussion-list" onClick={()=>filter("Career Advice")} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', color: 'var(--text-body)', borderRadius: '8px', textDecoration: 'none' }}><i className="fas fa-briefcase"></i> Career Advice</a></li>
             </ul>
           </div>
 
           {/* Feed */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {loading ? (
-              <div style={{ textAlign: 'center', padding: '40px', color: '#8892b0' }}>Loading discussions...</div>
-            ) : posts.length === 0 ? (
-              <div style={{ background: 'white', padding: '40px', textAlign: 'center', borderRadius: '16px', border: '1px solid rgba(108,92,231,0.08)' }}>
+            <h2 id="discussion-list">{category||"All discussions"}</h2>{loading ? (
+              <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-body)' }}>Loading discussions...</div>
+            ) : visible.length === 0 ? (
+              <div style={{ background: 'var(--panel, white)', padding: '40px', textAlign: 'center', borderRadius: '16px', border: '1px solid rgba(108,92,231,0.08)' }}>
                 <i className="fas fa-comments" style={{ fontSize: '3rem', color: '#dcdde1', marginBottom: '16px' }}></i>
-                <h3 style={{ margin: '0 0 8px 0', color: '#1a1a2e' }}>No discussions yet</h3>
-                <p style={{ margin: 0, color: '#8892b0' }}>Be the first to start a conversation!</p>
+                <h3 style={{ margin: '0 0 8px 0', color: 'var(--text-dark)' }}>No discussions yet</h3>
+                <p style={{ margin: 0, color: 'var(--text-body)' }}>Be the first to start a conversation!</p>
               </div>
-            ) : posts.map(post => (
-              <div key={post._id} style={{ background: 'white', borderRadius: '16px', padding: '24px', border: '1px solid rgba(108,92,231,0.08)', transition: 'transform 0.2s', cursor: 'pointer' }} onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}>
+            ) : visible.map(post => (
+              <div key={post._id} style={{ background: 'var(--panel, white)', borderRadius: '16px', padding: '24px', border: '1px solid rgba(108,92,231,0.08)', transition: 'transform 0.2s', cursor: 'pointer' }} onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
                   <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'linear-gradient(135deg, #6c5ce7, #00cec9)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' }}>
                     {post.avatar}
                   </div>
                   <div>
-                    <h4 style={{ margin: 0, fontSize: '0.95rem', color: '#1a1a2e' }}>{post.author}</h4>
-                    <span style={{ fontSize: '0.8rem', color: '#a0aec0' }}>{formatTime(post.createdAt)}</span>
+                    <h4 style={{ margin: 0, fontSize: '0.95rem', color: 'var(--text-dark)' }}>{post.author}</h4>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-body)' }}>{formatTime(post.createdAt)}</span>
                   </div>
                 </div>
-                <h2 style={{ fontSize: '1.25rem', color: '#1a1a2e', margin: '0 0 8px 0' }}>{post.title}</h2>
-                <p style={{ color: '#4a4a6a', fontSize: '0.95rem', margin: '0 0 16px 0', lineHeight: 1.6 }}>{post.preview}</p>
+                <h2 style={{ fontSize: '1.25rem', color: 'var(--text-dark)', margin: '0 0 8px 0' }}>{post.title}</h2>
+                <p style={{ color: 'var(--text-body)', fontSize: '0.95rem', margin: '0 0 16px 0', lineHeight: 1.6 }}>{post.preview}</p>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', gap: '8px' }}>
                     {(post.tags || []).map((tag: string) => (
                       <span key={tag} style={{ padding: '4px 10px', background: 'rgba(108,92,231,0.05)', color: '#6c5ce7', borderRadius: '50px', fontSize: '0.75rem', fontWeight: 600 }}>{tag}</span>
                     ))}
                   </div>
-                  <div style={{ display: 'flex', gap: '16px', color: '#8892b0', fontSize: '0.9rem' }}>
-                    <button onClick={(e) => handleUpvote(post._id, e)} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', color: '#8892b0', cursor: 'pointer', padding: '4px 8px', borderRadius: '4px', transition: 'background 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(108,92,231,0.05)'} onMouseLeave={(e) => e.currentTarget.style.background = 'none'}>
+                  <div style={{ display: 'flex', gap: '16px', color: 'var(--text-body)', fontSize: '0.9rem' }}>
+                    <button aria-pressed={!!post.voted} aria-label={post.voted?"Remove upvote":"Upvote"} onClick={(e) => handleUpvote(post._id, e)} style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'none', border: 'none', color: 'var(--text-body)', cursor: 'pointer', padding: '4px 8px', borderRadius: '4px', transition: 'background 0.2s' }} onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(108,92,231,0.05)'} onMouseLeave={(e) => e.currentTarget.style.background = 'none'}>
                       <i className="fas fa-arrow-up"></i> {post.likes}
                     </button>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '4px 8px' }}><i className="fas fa-comment"></i> {post.comments}</span>
+                    
                   </div>
-                </div>
+                </div><Replies id={post._id} replies={post.replies}/>
               </div>
             ))}
           </div>
@@ -169,17 +168,17 @@ export default function CommunityPage() {
 
       {/* Modal Overlay */}
       {isModalOpen && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(10,10,26,0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div style={{ background: 'white', width: '100%', maxWidth: '600px', borderRadius: '24px', padding: '32px', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' }}>
+        <dialog className="discussion-dialog" aria-label="Create Discussion" ref={el => { if (el && !el.open) el.showModal(); }} onCancel={() => setIsModalOpen(false)}>
+          <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-              <h2 style={{ margin: 0, fontFamily: 'Outfit, sans-serif', color: '#1a1a2e', fontSize: '1.8rem' }}>Create Discussion</h2>
-              <button onClick={() => setIsModalOpen(false)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', color: '#8892b0', cursor: 'pointer' }}><i className="fas fa-times"></i></button>
+              <h2 style={{ margin: 0, fontFamily: 'Outfit, sans-serif', color: 'var(--text-dark)', fontSize: '1.8rem' }}>Create Discussion</h2>
+              <button aria-label="Close discussion form" onClick={() => setIsModalOpen(false)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', color: 'var(--text-body)', cursor: 'pointer' }}><i className="fas fa-times"></i></button>
             </div>
             
             <form onSubmit={handleSubmit}>
               <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', color: '#4a4a6a', fontWeight: 600, fontSize: '0.95rem' }}>Discussion Title</label>
-                <input 
+                <label htmlFor="discussion-1" style={{ display: 'block', marginBottom: '8px', color: 'var(--text-body)', fontWeight: 600, fontSize: '0.95rem' }}>Discussion Title</label>
+                <input id="discussion-1"
                   type="text" 
                   required
                   value={newTitle}
@@ -190,8 +189,8 @@ export default function CommunityPage() {
               </div>
               
               <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', color: '#4a4a6a', fontWeight: 600, fontSize: '0.95rem' }}>Details</label>
-                <textarea 
+                <label htmlFor="discussion-2" style={{ display: 'block', marginBottom: '8px', color: 'var(--text-body)', fontWeight: 600, fontSize: '0.95rem' }}>Details</label>
+                <textarea id="discussion-2"
                   required
                   value={newPreview}
                   onChange={(e) => setNewPreview(e.target.value)}
@@ -202,8 +201,8 @@ export default function CommunityPage() {
               </div>
 
               <div style={{ marginBottom: '32px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', color: '#4a4a6a', fontWeight: 600, fontSize: '0.95rem' }}>Tags (comma separated)</label>
-                <input 
+                <label htmlFor="discussion-3" style={{ display: 'block', marginBottom: '8px', color: 'var(--text-body)', fontWeight: 600, fontSize: '0.95rem' }}>Tags (comma separated)</label>
+                <input id="discussion-3"
                   type="text" 
                   value={newTags}
                   onChange={(e) => setNewTags(e.target.value)}
@@ -212,15 +211,15 @@ export default function CommunityPage() {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-                <button type="button" onClick={() => setIsModalOpen(false)} style={{ padding: '12px 24px', background: 'transparent', color: '#4a4a6a', border: 'none', borderRadius: '8px', fontSize: '1rem', fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '12px' }}>
+                <button type="button" onClick={() => setIsModalOpen(false)} style={{ padding: '12px 24px', background: 'transparent', color: 'var(--text-body)', border: 'none', borderRadius: '8px', fontSize: '1rem', fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
                 <button type="submit" disabled={submitting} style={{ padding: '12px 24px', background: '#6c5ce7', color: 'white', border: 'none', borderRadius: '8px', fontSize: '1rem', fontWeight: 600, cursor: 'pointer', opacity: submitting ? 0.7 : 1 }}>
                   {submitting ? 'Posting...' : 'Post Discussion'}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </dialog>
       )}
 
     </div>

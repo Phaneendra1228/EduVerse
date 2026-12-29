@@ -1,32 +1,27 @@
 "use client";
 
-import Link from "next/link";
+import {useAnnouncements} from "@/lib/useAnnouncements";
+import Theme from "./Theme";
+import Link from '@/components/IntentLink';
 import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
-import GoogleTranslate from "@/components/GoogleTranslate";
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const { data: session, status } = useSession();
   const pathname = usePathname();
 
-  // Notification State
-  const [notifications, setNotifications] = useState<any[]>([]);
-  const [showNotifs, setShowNotifs] = useState(false);
-  const notifRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (session) {
-      fetch('/api/users/notifications')
-        .then(res => res.json())
-        .then(data => {
-          if (data.notifications) setNotifications(data.notifications);
-        })
-        .catch(err => console.error(err));
+  const {alerts,notifications,unreadCount,markAllAsRead,failed}=useAnnouncements()
+  const [showNotifs,setShowNotifs]=useState(false)
+  const notifRef=useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    function escape(event:KeyboardEvent){
+      if(event.key==="Escape"){setIsOpen(false);setShowNotifs(false)}
     }
-  }, [session]);
-
+    window.addEventListener("keydown",escape)
+    return ()=>window.removeEventListener("keydown",escape)
+  },[])
   // Close dropdown on click outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -43,24 +38,18 @@ export default function Navbar() {
     await signOut({ callbackUrl: '/login' });
   };
 
-  const unreadCount = notifications.filter(n => !n.isRead).length;
-
-  const markAllAsRead = () => {
-    setNotifications(notifications.map(n => ({ ...n, isRead: true })));
-    // In a real app, hit an API to update database
-  };
-
   return (
     <>
       {/* ========== Top Bar ========== */}
       <div className="top-bar">
         <div className="container">
-          <span>📧 contact@eduverse.com &nbsp;|&nbsp; 📞 +91 98765 43210</span>
+          <Link href="/help#support">Help &amp; support</Link>
           <div className="top-bar-social">
-            <a href="#" aria-label="Facebook"><i className="fab fa-facebook-f"></i></a>
-            <a href="#" aria-label="Twitter"><i className="fab fa-twitter"></i></a>
-            <a href="#" aria-label="LinkedIn"><i className="fab fa-linkedin-in"></i></a>
-            <a href="#" aria-label="Instagram"><i className="fab fa-instagram"></i></a>
+            <Link href="/studio" className="studio-link">Study Studio</Link>
+            <Theme />
+            <Link href="/community" aria-label="Community"><i className="fas fa-users"/></Link>
+            <Link href="/help" aria-label="Help"><i className="fas fa-circle-question"/></Link>
+            <Link href="/settings" aria-label="Settings"><i className="fas fa-gear"/></Link>
           </div>
         </div>
       </div>
@@ -86,7 +75,7 @@ export default function Navbar() {
               <Link href="/dashboard" className="nav-action-link accent" onClick={() => setIsOpen(false)}><i className="fas fa-th-large"></i> Dashboard</Link>
 
               {/* Notification Bell */}
-              {session && (
+              {session && alerts && (
                 <div className="nav-notif-container" ref={notifRef}>
                   <button 
                     onClick={() => setShowNotifs(!showNotifs)} 
@@ -115,7 +104,7 @@ export default function Navbar() {
                       
                       <div className="notif-dropdown-body">
                         {notifications.length === 0 ? (
-                          <div style={{ padding: '32px 20px', textAlign: 'center', color: '#8892b0' }}>No notifications yet.</div>
+                          <div style={{ padding: '32px 20px', textAlign: 'center', color: '#8892b0' }}>{failed?"Announcements unavailable":"No notifications yet"}.</div>
                         ) : (
                           notifications.map(notif => (
                             <Link href={notif.link} key={notif.id} className={`notif-item ${!notif.isRead ? 'unread' : ''}`} onClick={() => setShowNotifs(false)}>
@@ -124,10 +113,10 @@ export default function Navbar() {
                               </div>
                               <div style={{ flex: 1 }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                                  <h5 style={{ margin: 0, color: '#1a1a2e', fontSize: '0.9rem', fontWeight: notif.isRead ? 500 : 700 }}>{notif.title}</h5>
+                                  <h5 style={{ margin: 0, color:'var(--text-dark)', fontSize: '0.9rem', fontWeight: notif.isRead ? 500 : 700 }}>{notif.title}</h5>
                                   {!notif.isRead && <div className="notif-unread-dot"></div>}
                                 </div>
-                                <p style={{ margin: '0 0 6px', color: '#4a4a6a', fontSize: '0.8rem', lineHeight: 1.4 }}>{notif.message}</p>
+                                <p style={{ margin: '0 0 6px', color:'var(--text-body)', fontSize: '0.8rem', lineHeight: 1.4 }}>{notif.message}</p>
                                 <span style={{ fontSize: '0.7rem', color: '#a0aec0' }}>{new Date(notif.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})} • {new Date(notif.timestamp).toLocaleDateString()}</span>
                               </div>
                             </Link>
@@ -144,16 +133,12 @@ export default function Navbar() {
               ) : (
                 <Link href="/login" className="nav-action-link accent" onClick={() => setIsOpen(false)}><i className="fas fa-sign-in-alt"></i> Login</Link>
               )}
-              
-              <div className="nav-translate-wrapper">
-                <GoogleTranslate />
-              </div>
             </div>
           </div>
           <button 
             className="hamburger" 
             id="hamburger" 
-            aria-label="Toggle menu"
+            aria-label="Toggle menu" aria-expanded={isOpen} aria-controls="navLinks"
             onClick={() => setIsOpen(!isOpen)}
           >
             <span></span><span></span><span></span>

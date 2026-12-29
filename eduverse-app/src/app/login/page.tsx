@@ -1,22 +1,86 @@
 "use client";
+import { preferences } from "@/lib/preferences";
 
 import { useState, useEffect } from "react";
-import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { signIn, getProviders, getSession } from "next-auth/react";
+
 import "./login.css";
 
+import { useOverview } from "@/lib/useOverview";
 export default function Login() {
+  const stats = useOverview();
+  const [providers, setProviders] = useState<string[]>([]);
+  useEffect(() => {
+    getProviders().then((p) => setProviders(Object.keys(p || {})));
+  }, []);
+  const [remember, setRemember] = useState(false);
+  useEffect(() => {
+    const saved = preferences.getItem("edu-login-email");
+    if (saved) {
+      setRemember(true);
+      const input = document.getElementById("email") as HTMLInputElement;
+      if (input) input.value = saved;
+    }
+  }, []);
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
 
+
+  const [token, reset] = useState("");
+  const [notice, report] = useState("");
+  const [sending, wait] = useState(false);
+  useEffect(() => {
+    const value = new URLSearchParams(location.hash.slice(1)).get("reset");
+    if (value) {
+      reset(value);
+      setShowForgotModal(true);
+      history.replaceState(null, "", location.pathname);
+    }
+    if (new URLSearchParams(location.search).has("error"))
+      alert(
+        "Sign-in failed. Check that your provider has a verified email address and try again.",
+      );
+  }, []);
+  async function recover(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget,
+      fields = new FormData(form);
+    if (token && fields.get("password") !== fields.get("confirm")) {
+      report("Passwords must match.");
+      return;
+    }
+    wait(true);
+    report("");
+    try {
+      const r = await fetch("/api/auth/reset", {
+        method: token ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          token
+            ? { token, password: fields.get("password") }
+            : { email: fields.get("email") },
+        ),
+      });
+      const d = await r.json();
+      report(d.message);
+      if (r.ok) {
+        form.reset();
+        if (token) {
+          reset("");
+          setMode("login");
+        }
+      }
+    } catch {
+      report("Recovery unavailable. Please try again later.");
+    } finally {
+      wait(false);
+    }
+  }
   // Forgot Password State
   const [showForgotModal, setShowForgotModal] = useState(false);
-  const [forgotEmail, setForgotEmail] = useState('');
-  const [forgotStatus, setForgotStatus] = useState<string | null>(null);
-  const [forgotLoading, setForgotLoading] = useState(false);
+
   const [particles, setParticles] = useState<any[]>([]);
 
   useEffect(() => {
@@ -38,56 +102,48 @@ export default function Login() {
     setParticles(newParticles);
   }, []);
 
-  // Prefetch dashboard JS bundle while user types credentials
-  useEffect(() => {
-    router.prefetch('/dashboard');
-    router.prefetch('/admin');
-  }, [router]);
-
   const handleAuth = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const email = formData.get('email') as string;
-    const password = formData.get('password') as string;
+    const email = formData.get("email") as string;
+    const password = formData.get("password") as string;
 
     if (mode === "login" || mode === "signup") {
-      setLoading(true);
-      const result = await signIn('credentials', {
-        email,
-        password,
-        redirect: false,
-      });
-
-      if (result?.ok) {
-        // Hard navigation is faster than client-side routing for post-login redirect.
-        if (email === 'admin@eduverse.com') {
-          window.location.href = '/admin';
-        } else {
-          window.location.href = '/dashboard';
-        }
-      } else {
-        alert(result?.error || "Authentication failed. Please check your credentials.");
-        setLoading(false);
+      if (mode === "signup" && password !== formData.get("confirmPassword")) {
+        alert("Passwords do not match.");
+        return;
       }
-    }
-  };
+      setLoading(true);
+      try {
+        const result = await signIn("credentials", {
+          mode,
+          fullName: formData.get("fullName") || "",
+          email: email.trim(),
+          password,
+          redirect: false,
+        });
 
-  const handleForgotPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setForgotLoading(true);
-    setForgotStatus(null);
-    try {
-      const res = await fetch('/api/auth/reset', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: forgotEmail })
-      });
-      const data = await res.json();
-      setForgotStatus(data.message || 'Password reset requested.');
-    } catch (err) {
-      setForgotStatus('An error occurred. Please try again.');
-    } finally {
-      setForgotLoading(false);
+        if (result?.ok) {
+          if (remember) preferences.setItem("edu-login-email", email.trim());
+          else preferences.removeItem("edu-login-email");
+          // Hard navigation is faster than client-side routing for post-login redirect.
+          const user = (await getSession())?.user;
+          if (user && "role" in user && user.role === "admin") {
+            window.location.href = "/admin";
+          } else {
+            window.location.href = "/dashboard";
+          }
+        } else {
+          alert(
+            result?.error ||
+              "Authentication failed. Please check your credentials.",
+          );
+          setLoading(false);
+        }
+      } catch {
+        setLoading(false);
+        alert("Sign-in service unavailable. Please try again.");
+      }
     }
   };
 
@@ -140,18 +196,18 @@ export default function Login() {
             <div className="login-stats">
               <div className="login-stat">
                 <span className="login-stat-icon">👨‍🎓</span>
-                <h4>12K+</h4>
-                <p>Active Students</p>
+                <h4>{stats.students}</h4>
+                <p>Registered Students</p>
               </div>
               <div className="login-stat">
                 <span className="login-stat-icon">📚</span>
-                <h4>200+</h4>
+                <h4>{stats.courses}</h4>
                 <p>Expert Courses</p>
               </div>
               <div className="login-stat">
                 <span className="login-stat-icon">🏆</span>
-                <h4>98%</h4>
-                <p>Success Rate</p>
+                <h4>{stats.instructors}</h4>
+                <p>Instructors</p>
               </div>
             </div>
           </div>
@@ -164,7 +220,9 @@ export default function Login() {
               <div className="mobile-logo">
                 <i className="fas fa-graduation-cap"></i> EduVerse
               </div>
-              <h1>{mode === "login" ? "Welcome Back 👋" : "Create Account ✨"}</h1>
+              <h1>
+                {mode === "login" ? "Welcome Back 👋" : "Create Account ✨"}
+              </h1>
               <p>
                 {mode === "login"
                   ? "Enter your credentials to access your account"
@@ -189,15 +247,21 @@ export default function Login() {
               </button>
             </div>
 
-            <form
-              className="login-form"
-              onSubmit={handleAuth}
-            >
-              <div className={`signup-fields ${mode === "signup" ? "show" : ""}`}>
+            <form className="login-form" onSubmit={handleAuth}>
+              <div
+                className={`signup-fields ${mode === "signup" ? "show" : ""}`}
+              >
                 <div className="input-group">
                   <label htmlFor="fullName">Full Name</label>
                   <div className="input-field-wrap">
-                    <input type="text" id="fullName" placeholder="Phaneendra" />
+                    <input
+                      type="text"
+                      id="fullName"
+                      name="fullName"
+                      required={mode === "signup"}
+                      disabled={mode !== "signup"}
+                      placeholder="Phaneendra"
+                    />
                     <i className="fas fa-user field-icon"></i>
                   </div>
                 </div>
@@ -206,7 +270,13 @@ export default function Login() {
               <div className="input-group">
                 <label htmlFor="email">Email Address</label>
                 <div className="input-field-wrap">
-                  <input type="email" id="email" name="email" placeholder="you@example.com" required />
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="you@example.com"
+                    required
+                  />
                   <i className="fas fa-envelope field-icon"></i>
                 </div>
               </div>
@@ -218,6 +288,7 @@ export default function Login() {
                     type={showPassword ? "text" : "password"}
                     id="password"
                     name="password"
+                    minLength={mode === "signup" ? 8 : undefined}
                     placeholder="••••••••"
                     required
                   />
@@ -227,27 +298,38 @@ export default function Login() {
                     className="password-toggle"
                     onClick={() => setShowPassword(!showPassword)}
                   >
-                    <i className={`fas ${showPassword ? "fa-eye-slash" : "fa-eye"}`}></i>
+                    <i
+                      className={`fas ${showPassword ? "fa-eye-slash" : "fa-eye"}`}
+                    ></i>
                   </button>
                 </div>
               </div>
 
-              <div className={`signup-fields ${mode === "signup" ? "show" : ""}`}>
+              <div
+                className={`signup-fields ${mode === "signup" ? "show" : ""}`}
+              >
                 <div className="input-group">
                   <label htmlFor="confirmPassword">Confirm Password</label>
                   <div className="input-field-wrap">
                     <input
                       type={showConfirmPassword ? "text" : "password"}
                       id="confirmPassword"
+                      name="confirmPassword"
+                      required={mode === "signup"}
+                      disabled={mode !== "signup"}
                       placeholder="••••••••"
                     />
                     <i className="fas fa-shield-halved field-icon"></i>
                     <button
                       type="button"
                       className="password-toggle"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      onClick={() =>
+                        setShowConfirmPassword(!showConfirmPassword)
+                      }
                     >
-                      <i className={`fas ${showConfirmPassword ? "fa-eye-slash" : "fa-eye"}`}></i>
+                      <i
+                        className={`fas ${showConfirmPassword ? "fa-eye-slash" : "fa-eye"}`}
+                      ></i>
                     </button>
                   </div>
                 </div>
@@ -256,19 +338,26 @@ export default function Login() {
               {mode === "login" && (
                 <div className="form-options">
                   <label className="remember-me">
-                    <input type="checkbox" />
+                    <input
+                      type="checkbox"
+                      checked={remember}
+                      onChange={(e) => {
+                        setRemember(e.target.checked);
+                        if (!e.target.checked)
+                          preferences.removeItem("edu-login-email");
+                      }}
+                    />
                     <span className="custom-checkbox">
                       <i className="fas fa-check"></i>
                     </span>
-                    Remember me
+                    Remember email
                   </label>
                   <a
                     href="#"
                     className="forgot-link"
                     onClick={(e) => {
                       e.preventDefault();
-                      setForgotStatus(null);
-                      setForgotEmail('');
+
                       setShowForgotModal(true);
                     }}
                   >
@@ -277,42 +366,73 @@ export default function Login() {
                 </div>
               )}
 
-              <button type="submit" className="login-submit-btn" disabled={loading}>
+              <button
+                type="submit"
+                className="login-submit-btn"
+                disabled={loading}
+              >
                 <span className="btn-text">
                   {loading ? (
-                    <><i className="fas fa-spinner fa-spin" style={{ marginRight: '8px' }}></i> Please wait...</>
+                    <>
+                      <i
+                        className="fas fa-spinner fa-spin"
+                        style={{ marginRight: "8px" }}
+                      ></i>{" "}
+                      Please wait...
+                    </>
+                  ) : mode === "login" ? (
+                    "Login to Account"
                   ) : (
-                    mode === "login" ? "Login to Account" : "Create Account"
+                    "Create Account"
                   )}
                 </span>
               </button>
             </form>
 
-            <div className="form-divider">or continue with</div>
+            {(providers.includes("google") || providers.includes("github")) && (
+              <>
+                <div className="form-divider">or continue with</div>
 
-            <div className="social-login">
-              <button
-                type="button"
-                className="social-btn"
-                onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
-              >
-                <span className="social-icon google">
-                  <i className="fab fa-google"></i>
-                </span>
-                Google
-              </button>
-              <button
-                type="button"
-                className="social-btn"
-                onClick={() => signIn("github", { callbackUrl: "/dashboard" })}
-              >
-                <span className="social-icon github">
-                  <i className="fab fa-github"></i>
-                </span>
-                GitHub
-              </button>
-            </div>
-
+                <div className="social-login">
+                  <button
+                    type="button"
+                    className="social-btn"
+                    disabled={!providers.includes("google")}
+                    title={
+                      providers.includes("google")
+                        ? undefined
+                        : "Provider not configured"
+                    }
+                    onClick={() =>
+                      signIn("google", { callbackUrl: "/dashboard" })
+                    }
+                  >
+                    <span className="social-icon google">
+                      <i className="fab fa-google"></i>
+                    </span>
+                    Google
+                  </button>
+                  <button
+                    type="button"
+                    className="social-btn"
+                    disabled={!providers.includes("github")}
+                    title={
+                      providers.includes("github")
+                        ? undefined
+                        : "Provider not configured"
+                    }
+                    onClick={() =>
+                      signIn("github", { callbackUrl: "/dashboard" })
+                    }
+                  >
+                    <span className="social-icon github">
+                      <i className="fab fa-github"></i>
+                    </span>
+                    GitHub
+                  </button>
+                </div>
+              </>
+            )}
             <div className="form-footer">
               {mode === "login" ? (
                 <>
@@ -352,32 +472,64 @@ export default function Login() {
           <div className="login-modal">
             <div className="login-modal-header">
               <h2>Reset Password</h2>
-              <button type="button" className="login-modal-close" onClick={() => setShowForgotModal(false)}>
+              <button
+                type="button"
+                className="login-modal-close"
+                onClick={() => setShowForgotModal(false)}
+              >
                 <i className="fas fa-times"></i>
               </button>
             </div>
-            {!forgotStatus ? (
-              <form onSubmit={handleForgotPassword} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
-                <p style={{ color: '#8892b0', fontSize: '0.95rem' }}>Enter your email address and we will send you a reset link.</p>
-                <div>
-                  <input required type="email" className="login-modal-input" value={forgotEmail} onChange={e => setForgotEmail(e.target.value)} placeholder="you@example.com" />
-                </div>
-                <div style={{ marginTop: '1rem', display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
-                  <button type="button" onClick={() => setShowForgotModal(false)} style={{ padding: '12px 24px', borderRadius: '12px', background: '#f0f0f8', color: '#4a4a6a', border: 'none', fontWeight: 'bold', cursor: 'pointer', fontFamily: 'Outfit' }}>Cancel</button>
-                  <button type="submit" disabled={forgotLoading} style={{ padding: '12px 24px', borderRadius: '12px', background: 'linear-gradient(135deg, #6c5ce7, #4a3dc7)', color: 'white', border: 'none', fontWeight: 'bold', cursor: forgotLoading ? 'not-allowed' : 'pointer', fontFamily: 'Outfit' }}>
-                    {forgotLoading ? 'Sending...' : 'Reset Password'}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
-                <i className="fas fa-check-circle" style={{ fontSize: '3.5rem', color: '#00cec9', marginBottom: '1rem' }}></i>
-                <p style={{ fontWeight: 'bold', color: '#1a1a2e', fontSize: '1.1rem' }}>{forgotStatus}</p>
-                <button type="button" onClick={() => setShowForgotModal(false)} style={{ marginTop: '1.5rem', padding: '14px', width: '100%', borderRadius: '12px', background: 'linear-gradient(135deg, #6c5ce7, #4a3dc7)', color: 'white', border: 'none', fontWeight: 'bold', cursor: 'pointer', fontFamily: 'Outfit' }}>
-                  Back to Login
-                </button>
-              </div>
-            )}
+            <form onSubmit={recover} style={{ display: "grid", gap: 12 }}>
+              {token ? (
+                <>
+                  <input
+                    className="login-modal-input"
+                    type="password"
+                    autoComplete="new-password"
+                    name="password"
+                    required
+                    minLength={12}
+                    maxLength={128}
+                    placeholder="New password (12+ characters)"
+                  />
+                  <input
+                    className="login-modal-input"
+                    type="password"
+                    autoComplete="new-password"
+                    name="confirm"
+                    required
+                    placeholder="Confirm password"
+                  />
+                </>
+              ) : (
+                <input
+                  className="login-modal-input"
+                  type="email"
+                  name="email"
+                  placeholder="Account email"
+                  required
+                />
+              )}
+              <p role="status">{notice}</p>
+              <button className="btn btn-primary" disabled={sending}>
+                {sending
+                  ? "Please wait…"
+                  : token
+                    ? "Set new password"
+                    : "Request reset link"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  reset("");
+                  report("");
+                  setShowForgotModal(false);
+                }}
+              >
+                Back to login
+              </button>
+            </form>
           </div>
         </div>
       )}

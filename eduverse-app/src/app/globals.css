@@ -1,7 +1,20 @@
 /* ========== EduVerse Design System ========== */
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap');
+@font-face {
+  font-family: Inter;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Outfit;
+  src: url("@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
 
 :root {
+  --font-inter: Inter;
+  --font-outfit: Outfit;
   --primary: #6c5ce7;
   --primary-light: #a29bfe;
   --primary-dark: #4a3dc7;
@@ -773,7 +786,7 @@ a:active, button:active, .btn:active, .nav-action-link:active, .nav-links > a:ac
 }
 .footer-col ul li { margin-bottom: 10px; }
 .footer-col ul li a { color: var(--text-muted); font-size: 0.9rem; }
-.footer-col ul li a:hover { color: var(--accent); padding-left: 4px; }
+.footer-col ul li a:hover { color: var(--accent); }
 .footer-contact li {
   display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 0.9rem;
 }
@@ -793,13 +806,13 @@ a:active, button:active, .btn:active, .nav-action-link:active, .nav-links > a:ac
 
 /* ========== Page Headers ========== */
 .page-header {
-  position: relative; padding: 100px 0 80px;
+  position: relative; padding: clamp(40px, 5vw, 72px) 0;
   background-size: cover; background-position: center;
-  text-align: center; display: none;
+  text-align: center; overflow-wrap: anywhere; background-color: var(--bg-dark);
 }
 .page-header::before {
   content: ''; position: absolute; inset: 0;
-  background: linear-gradient(135deg, rgba(108,92,231,0.88), rgba(0,206,201,0.75));
+  background: linear-gradient(120deg, #231856ee, #111330da 55%, #064755da);
 }
 .page-header .container { position: relative; z-index: 2; }
 .page-header h1 { color: #fff; font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; margin-bottom: 12px; }
@@ -902,10 +915,12 @@ a:active, button:active, .btn:active, .nav-action-link:active, .nav-links > a:ac
 .accordion-arrow { transition: var(--transition); font-size: 1.2rem; }
 .accordion-item.open .accordion-arrow { transform: rotate(180deg); }
 .accordion-body {
-  max-height: 0; overflow: hidden; transition: max-height 0.4s ease;
+  display: grid; grid-template-rows: 0fr; overflow: hidden;
+  transition: grid-template-rows .28s ease, padding-bottom .28s ease;
   padding: 0 24px;
 }
-.accordion-item.open .accordion-body { max-height: 200px; padding-bottom: 20px; }
+.accordion-body > p { min-height: 0; overflow: hidden; }
+.accordion-item.open .accordion-body { grid-template-rows: 1fr; padding-bottom: 20px; }
 .accordion-body p { color: var(--text-body); font-size: 0.95rem; }
 
 /* ========== Page visibility ========== */

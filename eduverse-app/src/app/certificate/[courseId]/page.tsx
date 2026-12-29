@@ -1,17 +1,19 @@
 "use client";
 
+import { QRCodeSVG } from 'qrcode.react';
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import Link from 'next/link';
+import Link from '@/components/IntentLink';
 import './certificate.css';
-import { coursesData } from '@/lib/data';
+
 
 export default function CertificatePage() {
   const params = useParams();
   const router = useRouter();
   const { data: session, status } = useSession();
 
+  const [proof,setProof]=useState('');
   const [course, setCourse] = useState<any>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,27 +27,15 @@ export default function CertificatePage() {
     if (status === 'authenticated') {
       // Find course details
       const cId = params.courseId as string;
-      const foundCourse = coursesData.find(
-        c => c.id.toString() === cId || c.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') === cId
-      );
-      setCourse(foundCourse);
+      setProof(""); setLoading(true);
 
-      // Verify progress is 100%
-      fetch('/api/users/enroll')
-        .then(res => res.json())
-        .then(data => {
-          if (data.courseProgress) {
-            const currentProgress = data.courseProgress[cId] || 0;
-            setProgress(currentProgress);
-          } else {
-            setProgress(0);
-          }
-          setLoading(false);
-        })
-        .catch(err => {
-          console.error(err);
-          setLoading(false);
-        });
+      fetch('/api/credential',{method:'POST',body:JSON.stringify({id:cId})})
+        .then(async res=>{
+          if(!res.ok)throw Error();
+          const data=await res.json();
+          setProof(location.origin+'/verify?token='+data.token);
+          setCourse(data);setProgress(100)
+        }).catch(()=>setProgress(0)).finally(()=>setLoading(false))
     }
   }, [status, params.courseId, router]);
 
@@ -53,7 +43,7 @@ export default function CertificatePage() {
     return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><h2>Verifying Credentials...</h2></div>;
   }
 
-  if (progress !== null && progress < 100) {
+  if (!proof || progress !== 100) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fafaff' }}>
         <i className="fas fa-lock" style={{ fontSize: '4rem', color: '#ff6b6b', marginBottom: '24px' }}></i>
@@ -70,7 +60,7 @@ export default function CertificatePage() {
     window.print();
   };
 
-  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const today = new Date(course.issuedAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone:'UTC' });
 
   return (
     <div className="cert-page-wrapper">
@@ -95,12 +85,12 @@ export default function CertificatePage() {
             <div className="cert-subheader">EduVerse Learning Platform</div>
             
             <p className="cert-text">This is to proudly certify that</p>
-            <h2 className="cert-name">{session?.user?.name || 'Student Name'}</h2>
+            <h2 className="cert-name">{course.name}</h2>
             
             <p className="cert-text">has successfully completed the online course</p>
-            <h3 className="cert-course">{course ? course.title : 'Premium Course Content'}</h3>
+            <h3 className="cert-course">{course.title}</h3>
             
-            <p className="cert-text">demonstrating a strong understanding of the core concepts, methodologies, and practical applications required to achieve a perfect score in the final assessment.</p>
+            <p className="cert-text">according to the course progress recorded by EduVerse. Scan the QR code to verify this record.</p>
 
             <div className="cert-footer">
               <div className="cert-signature">
@@ -110,11 +100,11 @@ export default function CertificatePage() {
               </div>
 
               <div className="cert-seal">
-                <i className="fas fa-award"></i>
+                <a href={proof}><QRCodeSVG value={proof} marginSize={4} size={112}/></a>
               </div>
 
               <div className="cert-signature">
-                <img src="/images/logo.svg" alt="EduVerse" style={{ filter: 'brightness(0)' }} />
+                <strong>EduVerse</strong>
                 <div className="cert-line"></div>
                 <p>EduVerse Director</p>
               </div>

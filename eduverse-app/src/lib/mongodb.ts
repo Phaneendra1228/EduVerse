@@ -36,7 +36,7 @@ async function dbConnect() {
       return mongoose;
     });
   }
-  cached.conn = await cached.promise;
+  try { cached.conn = await cached.promise; } catch (error) {cached.promise=null; throw error;}
   return cached.conn;
 }
 

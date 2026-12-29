@@ -1,69 +1,34 @@
 "use client";
-import React, { useEffect, useRef, useState } from 'react';
-
-export default function AboutPage() {
-  const [stats, setStats] = useState({ students: 0, instructors: 0, courses: 0 });
-  const [hasAnimated, setHasAnimated] = useState(false);
-  const sectionRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting && !hasAnimated) {
-          setHasAnimated(true);
-          animateValue('students', 12000, 2000);
-          animateValue('instructors', 150, 2000);
-          animateValue('courses', 200, 2000);
-        }
-      });
-    }, { threshold: 0.3 });
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, [hasAnimated]);
-
-  const animateValue = (key: keyof typeof stats, end: number, duration: number) => {
-    let startTimestamp: number | null = null;
-    const step = (timestamp: number) => {
-      if (!startTimestamp) startTimestamp = timestamp;
-      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-      setStats(prev => ({ ...prev, [key]: Math.floor(progress * end) }));
-      if (progress < 1) {
-        window.requestAnimationFrame(step);
-      }
-    };
-    window.requestAnimationFrame(step);
-  };
-
+import {useOverview} from "@/lib/useOverview";
+export default function AboutPage(){
+const stats=useOverview();
   return (
     <div className="page active" id="page-about">
-      <div className="page-header" style={{ backgroundImage: "url('/images/about-banner.png')" }}>
+      <link rel="preload" as="image" href="/images/about-banner-compact.webp" media="(max-width: 640px)" fetchPriority="high" />
+      <div className="page-header" style={{ backgroundImage: "var(--about-banner-image)" }}>
         <div className="container">
           <h1>About EduVerse</h1>
           <p>Empowering the next generation of learners through innovation, technology, and personalized experiences.</p>
         </div>
       </div>
-      <section className="section section-light" ref={sectionRef}>
+      <section className="section section-light">
         <div className="container">
           <div className="stats-row">
             <div className="stat-card" style={{ background: "rgba(108,92,231,0.06)", borderColor: "rgba(108,92,231,0.12)" }}>
-              <h3 style={{ color: "var(--primary)" }}>{stats.students.toLocaleString()}+</h3>
-              <p style={{ color: "var(--text-body)" }}>Students Enrolled</p>
+              <h3 style={{ color: "var(--primary)" }}>{stats.students}</h3>
+              <p style={{ color: "var(--text-body)" }}>Registered Students</p>
             </div>
             <div className="stat-card" style={{ background: "rgba(0,206,201,0.06)", borderColor: "rgba(0,206,201,0.12)" }}>
-              <h3 style={{ color: "var(--accent)" }}>{stats.instructors.toLocaleString()}+</h3>
+              <h3 style={{ color: "var(--accent)" }}>{stats.instructors}</h3>
               <p style={{ color: "var(--text-body)" }}>Expert Instructors</p>
             </div>
             <div className="stat-card" style={{ background: "rgba(249,202,36,0.06)", borderColor: "rgba(249,202,36,0.12)" }}>
-              <h3 style={{ color: "var(--gold-dark)" }}>{stats.courses.toLocaleString()}+</h3>
+              <h3 style={{ color: "var(--gold-dark)" }}>{stats.courses}</h3>
               <p style={{ color: "var(--text-body)" }}>Courses Available</p>
             </div>
             <div className="stat-card" style={{ background: "rgba(108,92,231,0.06)", borderColor: "rgba(108,92,231,0.12)" }}>
-              <h3 style={{ color: "var(--primary)" }}>98%</h3>
-              <p style={{ color: "var(--text-body)" }}>Success Rate</p>
+              <h3 style={{ color: "var(--primary)" }}>{stats.graduates}</h3>
+              <p style={{ color: "var(--text-body)" }}>Course Graduates</p>
             </div>
           </div>
           <div style={{ maxWidth: "800px", margin: "64px auto 0", textAlign: "center" }}>

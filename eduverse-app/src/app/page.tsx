@@ -1,11 +1,69 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
-import { meetingsData } from "@/lib/data";
-import MeetingCard from "@/components/MeetingCard";
+import Discover from "@/components/Discover";
+import Link from '@/components/IntentLink';
+import { useState, useEffect, useRef } from "react";
+import {useOverview,useMeetings} from "@/lib/useOverview";
 
 export default function Home() {
+  const video = useRef<HTMLVideoElement>(null);
+  const banner = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const element = banner.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        element.style.backgroundImage = "url('/images/about-banner.webp')";
+        observer.disconnect();
+      }
+    }, { rootMargin: "500px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const el = video.current;
+    if (!el) return;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    let visible = false;
+    const sync = () => {
+      if (!visible || document.hidden || motion.matches || connection?.saveData || !ready) {
+        el.pause();
+        return;
+      }
+      if (!el.src) el.src = "/videos/new-bg-video.mp4";
+      void el.play().catch(() => {});
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(el);
+    let ready = false;
+    let timer: number;
+    const afterLoad = () => {
+      // Give the poster and page text a chance to paint before downloading video.
+      timer = window.setTimeout(() => { ready = true; sync(); }, 700);
+    };
+    if (document.readyState === "complete") afterLoad();
+    else window.addEventListener("load", afterLoad, { once: true });
+    document.addEventListener("visibilitychange", sync);
+    motion.addEventListener("change", sync);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("load", afterLoad);
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", sync);
+      motion.removeEventListener("change", sync);
+      el.pause();
+    };
+  }, []);
+  const stats=useOverview();
+  const {meetings,notice}=useMeetings();
+
+  function categoryMatch(value:string){return category==="All Events"||category===value}
+  const [category,setCategory]=useState("All Events");
+  const upcoming=meetings.filter(m=>categoryMatch(m.category||"Sessions")).slice(0,4);
   const [openFaq, setOpenFaq] = useState<number>(0);
 
   const toggleFaq = (index: number) => {
@@ -16,9 +74,12 @@ export default function Home() {
     <div className="page active" id="page-home">
       {/* Hero */}
       <section className="hero" id="hero">
-        <video autoPlay muted loop playsInline className="hero-video-bg">
-          <source src="/videos/new-bg-video.mp4" type="video/mp4" />
-        </video>
+        <picture>
+          <source media="(max-width: 640px)" srcSet="/images/hero-poster-compact.webp" />
+          <img className="hero-video-bg" src="/images/hero-poster.webp" fetchPriority="high" alt="" />
+        </picture>
+        <video ref={video} muted loop playsInline preload="none" className="hero-video-bg"
+          style={{ opacity: 0 }} onPlaying={event => { event.currentTarget.style.opacity = "1"; }} />
         <div className="hero-overlay"></div>
         
         <div className="hero-particles">
@@ -37,9 +98,9 @@ export default function Home() {
               <Link href="/about" className="btn btn-secondary" style={{ borderColor: "rgba(255,255,255,0.3)", color: "#fff" }}>Learn More</Link>
             </div>
             <div className="hero-stats">
-              <div className="hero-stat"><h3>12K<span className="accent">+</span></h3><p>Active Students</p></div>
-              <div className="hero-stat"><h3>200<span className="accent">+</span></h3><p>Expert Courses</p></div>
-              <div className="hero-stat"><h3>98<span className="accent">%</span></h3><p>Success Rate</p></div>
+              <div className="hero-stat"><h3>{stats.students}</h3><p>Registered Students</p></div>
+              <div className="hero-stat"><h3>{stats.courses}</h3><p>Expert Courses</p></div>
+              <div className="hero-stat"><h3>{stats.instructors}</h3><p>Instructors</p></div>
             </div>
           </div>
         </div>
@@ -92,15 +153,11 @@ export default function Home() {
             <p>Join live sessions, workshops, and networking events to accelerate your growth.</p>
           </div>
           <div className="meetings-tabs">
-            <button className="meeting-tab active">All Events</button>
-            <button className="meeting-tab">Workshops</button>
-            <button className="meeting-tab">Sessions</button>
-            <button className="meeting-tab">Programs</button>
+            {["All Events",...Array.from(new Set(meetings.map(m=>m.category||"Sessions")))].map(tab=><button key={tab} className={"meeting-tab "+(category===tab?"active":"")} aria-pressed={category===tab} onClick={()=>setCategory(tab)}>{tab}</button>)}
           </div>
           <div className="meetings-grid" id="homeMeetingsGrid">
-            {meetingsData.slice(0, 4).map(meeting => (
-              <MeetingCard key={meeting.id} meeting={meeting} />
-            ))}
+            {!upcoming.length&&<p role="status">{notice||"No upcoming meetings scheduled."}</p>}
+{upcoming.map(m=><Link href={"/meetings/"+m._id} key={m._id} className="meeting-card"><div className="meeting-card-body"><small>{m.category||"Sessions"}</small><h3>{m.title}</h3><p>{new Date(m.date).toLocaleString()}</p><strong>Meeting details →</strong></div></Link>)}
           </div>
           <div style={{ textAlign: "center", marginTop: "40px" }}>
             <Link href="/meetings" className="btn btn-primary">View All Meetings <i className="fas fa-arrow-right"></i></Link>
@@ -108,8 +165,10 @@ export default function Home() {
         </div>
       </section>
 
+      <Discover home />
+
       {/* CTA Banner */}
-      <section className="about-banner" style={{ backgroundImage: "url('/images/about-banner.png')" }}>
+      <section className="about-banner" ref={banner}>
         <div className="container">
           <h2>Start Your Degree Journey Today</h2>
           <p>Join thousands of students who have transformed their careers through our accredited programs and industry partnerships.</p>
@@ -127,13 +186,15 @@ export default function Home() {
           </div>
           <div style={{ maxWidth: "750px", margin: "0 auto" }}>
             {[
+              { q: "Where are my bookmarks stored?", a: "Sign in to sync bookmarks and study plans across devices. Guest saves stay in this browser." },
+              { q: "How do I plan my week?", a: "Select a date in My study week, then use the circle below it to mark the day complete. Weeks start on Monday." },
               { q: "How do I enroll in a course?", a: 'Simply browse our course catalog, select the program you\'re interested in, and click "Enroll Now." You\'ll be guided through a quick registration process to get started immediately.' },
-              { q: "Are the courses self-paced?", a: "Yes! All our courses are designed to fit your schedule. Learn at your own pace with lifetime access to course materials, recordings, and resources." },
-              { q: "Do I get a certificate after completion?", a: "Absolutely. Upon successful completion of any course, you'll receive a verified digital certificate recognized by industry partners worldwide." },
-              { q: "What support is available for students?", a: "We offer 24/7 support through our AI assistant, mentor office hours, community forums, and dedicated student success coordinators." }
+              { q: "Are the courses self-paced?", a: "Plan study days around your schedule and resume enrolled courses from your dashboard." },
+              { q: "Do I get a certificate after completion?", a: "Pass an enrolled course assessment to earn a digital certificate." },
+              { q: "What support is available for students?", a: "Visit the Help Center, ask the Study Studio tutor or join a community discussion." }
             ].map((faq, idx) => (
               <div className={`accordion-item ${openFaq === idx ? "open" : ""}`} key={idx}>
-                <div className="accordion-header" onClick={() => toggleFaq(idx)}>
+                <div className="accordion-header" role="button" tabIndex={0} aria-expanded={openFaq===idx} onKeyDown={e=>{if(["Enter"," "].includes(e.key)){e.preventDefault();toggleFaq(idx)}}} onClick={() => toggleFaq(idx)}>
                   {faq.q} <span className="accordion-arrow"><i className="fas fa-chevron-down"></i></span>
                 </div>
                 <div className="accordion-body"><p>{faq.a}</p></div>
@@ -147,7 +208,7 @@ export default function Home() {
       <section className="cta-section" id="cta">
         <div className="container">
           <h2>Ready to Transform Your Future?</h2>
-          <p>Join 12,000+ students already learning on EduVerse. Start your journey today.</p>
+          <p>Start your journey today.</p>
           <Link href="/courses" className="btn btn-gold">Get Started Free <i className="fas fa-rocket"></i></Link>
         </div>
       </section>

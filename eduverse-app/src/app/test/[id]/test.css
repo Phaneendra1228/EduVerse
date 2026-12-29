@@ -2,10 +2,10 @@
 
 .quiz-container {
   min-height: 100vh;
-  background-color: #fafaff;
+  background-color: var(--surface-soft,#fafaff);
   padding: 80px 20px 40px;
   font-family: 'Inter', sans-serif;
-  color: #1a1a2e;
+  color: var(--text-dark,#1a1a2e);
 }
 
 .quiz-header {
@@ -19,18 +19,18 @@
   font-size: 2.5rem;
   font-weight: 800;
   margin-bottom: 16px;
-  color: #1a1a2e;
+  color: var(--text-dark,#1a1a2e);
 }
 
 .quiz-subtitle {
   font-size: 1.1rem;
-  color: #8892b0;
+  color: var(--text-body,#8892b0);
 }
 
 .quiz-card {
   max-width: 800px;
   margin: 0 auto;
-  background: white;
+  background: var(--panel,white);
   border-radius: 20px;
   box-shadow: 0 10px 30px rgba(108, 92, 231, 0.08);
   border: 1px solid rgba(108, 92, 231, 0.1);
@@ -65,7 +65,7 @@
   font-weight: 700;
   margin-bottom: 32px;
   line-height: 1.4;
-  color: #1a1a2e;
+  color: var(--text-dark,#1a1a2e);
 }
 
 .options-grid {
@@ -78,12 +78,12 @@
 .option-btn {
   text-align: left;
   padding: 20px 24px;
-  background: #f8f9fc;
+  background: var(--surface-soft,#f8f9fc);
   border: 2px solid transparent;
   border-radius: 12px;
   font-size: 1.05rem;
   font-weight: 500;
-  color: #4a4a6a;
+  color: var(--text-body,#4a4a6a);
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
@@ -92,7 +92,7 @@
 }
 
 .option-btn:hover:not(:disabled) {
-  background: white;
+  background: var(--panel,white);
   border-color: rgba(108, 92, 231, 0.4);
   box-shadow: 0 4px 12px rgba(108, 92, 231, 0.1);
   transform: translateY(-2px);
@@ -112,11 +112,11 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: white;
+  background: var(--panel,white);
   box-shadow: 0 2px 8px rgba(0,0,0,0.05);
   font-weight: 700;
   font-size: 0.9rem;
-  color: #8892b0;
+  color: var(--text-body,#8892b0);
   transition: all 0.2s;
 }
 
@@ -198,12 +198,12 @@
   font-size: 2rem;
   font-weight: 800;
   margin-bottom: 16px;
-  color: #1a1a2e;
+  color: var(--text-dark,#1a1a2e);
 }
 
 .results-desc {
   font-size: 1.1rem;
-  color: #4a4a6a;
+  color: var(--text-body,#4a4a6a);
   margin-bottom: 40px;
 }
 
@@ -214,8 +214,8 @@
 }
 
 .btn-return {
-  background: white;
-  color: #1a1a2e;
+  background: var(--panel,white);
+  color: var(--text-dark,#1a1a2e);
   border: 2px solid #e2e8f0;
   padding: 14px 32px;
   border-radius: 10px;
@@ -226,7 +226,7 @@
 }
 
 .btn-return:hover {
-  background: #f8f9fc;
+  background: var(--surface-soft,#f8f9fc);
   border-color: #cbd5e1;
 }
 

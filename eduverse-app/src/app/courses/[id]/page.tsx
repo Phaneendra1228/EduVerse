@@ -1,7 +1,13 @@
 "use client";
+import { readApi } from "@/lib/readApi";
 
+import {useStudyTime,useLearning} from "@/lib/useLearning";
+import Reviews from "@/components/Reviews";
+import Replies from "@/components/Replies";
+import {useLibrary} from "@/lib/useLibrary";
+import {catalog,previews} from "@/lib/catalog";
 import React, { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/IntentLink';
 import { useRouter, useParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import './course-detail.css';
@@ -15,7 +21,11 @@ export default function CourseDetailPage() {
   const [toastMessage, setToastMessage] = useState({ title: '', desc: '' });
   const [course, setCourse] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [isWishlisted, setIsWishlisted] = useState(false);
+  const learning=useLearning("courses");
+  const enrolled=learning.data?.courses.some(c=>c._id===course?._id);
+  useStudyTime(enrolled?course?._id:undefined);
+  const saved=useLibrary("edu-saved");
+  const isWishlisted=saved.items.includes(saved.guest?course?.title:course?._id);
   const [currentVideoId, setCurrentVideoId] = useState('');
 
   // Q&A State
@@ -31,8 +41,7 @@ export default function CourseDetailPage() {
   const [quizScore, setQuizScore] = useState(0);
 
   React.useEffect(() => {
-    fetch('/api/courses')
-      .then(res => res.json())
+    (String(params.id).startsWith("preview-") ? Promise.resolve(previews) : catalog())
       .then(data => {
         if (Array.isArray(data)) {
           const courseId = params.id as string;
@@ -46,8 +55,8 @@ export default function CourseDetailPage() {
 
   // Fetch Q&A when tab is active
   React.useEffect(() => {
-    if (activeTab === 'qa' && course) {
-      fetch(`/api/courses/qa?courseId=${course._id || params.id}`)
+    if (activeTab === 'qa' && course && !course.preview) {
+      readApi(`/api/courses/qa?courseId=${course._id || params.id}`)
         .then(res => res.json())
         .then(data => {
           if (data.questions) setQuestions(data.questions);
@@ -56,21 +65,21 @@ export default function CourseDetailPage() {
     }
     
     if (activeTab === 'assessment' && course && !quizData) {
-      fetch(`/api/courses/quiz?courseId=${course._id || params.id}`)
+      readApi(`/api/courses/quiz?courseId=${course._id || params.id}`)
         .then(res => res.json())
         .then(data => {
-          setQuizData(data);
+          setQuizData(Array.isArray(data.questions)?data:{error:true});
         })
-        .catch(err => console.error("Failed to load Quiz:", err));
+        .catch(()=>setQuizData({error:true}));
     }
   }, [activeTab, course, params.id, quizData]);
 
   if (loading) {
-    return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1a1a2e' }}><h2>Loading course details...</h2></div>;
+    return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-dark)' }}><h2>Loading course details...</h2></div>;
   }
 
   if (!course) {
-    return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1a1a2e' }}><h2>Course Not Found</h2></div>;
+    return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-dark)' }}><h2>Course Not Found</h2></div>;
   }
 
   const handleEnroll = async () => {
@@ -79,6 +88,7 @@ export default function CourseDetailPage() {
       return;
     }
     
+    if(enrolled){router.push("/test/"+course._id);return}
     // Redirect to checkout if course is paid
     if (course.price && course.price > 0) {
       router.push(`/checkout/${course._id || params.id}`);
@@ -89,7 +99,7 @@ export default function CourseDetailPage() {
       const res = await fetch('/api/users/enroll', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ courseId: params.id })
+        body: JSON.stringify({ courseId: course._id })
       });
       
       if (!res.ok) {
@@ -164,7 +174,7 @@ export default function CourseDetailPage() {
     setQuizSubmitted(true);
     
     if (percentage >= 60) {
-      setToastMessage({ title: 'Assessment Passed! 🏆', desc: `You scored ${percentage}%. Your certificate is unlocked!` });
+      setToastMessage({ title: 'Assessment Passed! 🏆', desc: `You scored ${percentage}%. Practice complete. Take the full assessment for course credit.` });
       // In a real app, we'd hit /api/users/complete to mark the course done
     } else {
       setToastMessage({ title: 'Assessment Failed', desc: `You scored ${percentage}%. You need 60% to pass. Try again!` });
@@ -173,13 +183,8 @@ export default function CourseDetailPage() {
     setTimeout(() => setShowToast(false), 3500);
   };
 
-  const handleWishlist = () => {
-    if (!session) {
-      router.push('/login');
-      return;
-    }
-    
-    setIsWishlisted(!isWishlisted);
+  const handleWishlist = async () => {
+    if(!await saved.toggle(saved.guest?course.title:course._id))return;
     setToastMessage({
       title: !isWishlisted ? 'Added to Wishlist!' : 'Removed from Wishlist',
       desc: !isWishlisted ? `${course.title} has been saved.` : `${course.title} has been removed.`
@@ -208,27 +213,7 @@ export default function CourseDetailPage() {
     return 'Q33KBiDriJY'; 
   };
 
-  const handlePlayContent = (name: string, isLocked: boolean, index: number = 0) => {
-    if (isLocked) {
-      setToastMessage({
-        title: 'Content Locked',
-        desc: 'Please enroll in the course to unlock this section.'
-      });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      
-      // Simulate switching videos for unlocked modules
-      const demoVideos = [getVideoId(course), 'c9Wg6Cb_YlU', 'xPh5ihBWang'];
-      setCurrentVideoId(demoVideos[index % demoVideos.length]);
-
-      setToastMessage({
-        title: 'Module Loaded',
-        desc: `Now playing: ${name}`
-      });
-    }
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 2500);
-  };
+  const handlePlayContent=()=>{document.querySelector(".video-section")?.scrollIntoView({behavior:"smooth"})};
 
   return (
     <div className="page active" id="page-course-detail">
@@ -244,17 +229,17 @@ export default function CourseDetailPage() {
             <div className="course-stats">
               <div className="stat-item">
                 <i className="fas fa-star stat-icon"></i>
-                <span style={{ fontWeight: 700 }}>{course.rating || 4.7}</span>
+                <span style={{ fontWeight: 700 }}>{course.reviews?course.rating:"Unrated"}</span>
               </div>
               <div className="stat-item">
-                <span>{(course.reviews || Math.floor(Math.random() * 1000) + 500).toLocaleString('en-US')} ratings</span>
+                <span>{(course.reviews ?? 0).toLocaleString('en-US')} ratings</span>
               </div>
               <div className="stat-item">
-                <span>{(course.students || Math.floor(Math.random() * 5000) + 1000).toLocaleString('en-US')} Students</span>
+                <span>{(course.students ?? 0).toLocaleString('en-US')} Students</span>
               </div>
               <div className="stat-item">
                 <i className="fas fa-clock stat-icon"></i>
-                <span>{course.hours || 40} hours Total</span>
+                <span>{course.hours} hours Total</span>
               </div>
             </div>
           </div>
@@ -282,8 +267,8 @@ export default function CourseDetailPage() {
                 <div className="video-info">
                   <h3 className="video-title">Introduction to {course.title}</h3>
                   <div className="video-meta">
-                    <span><i className="fas fa-clock"></i> 15:30</span>
-                    <span><i className="fas fa-eye"></i> 1,234 views</span>
+                    <span><i className="fas fa-clock"></i> {course.hours} course hours</span>
+                    <span><i className="fas fa-eye"></i> {course.students??0} enrolled</span>
                   </div>
                 </div>
               </div>
@@ -310,22 +295,22 @@ export default function CourseDetailPage() {
                         <div className="feature-item">
                           <div className="feature-icon"><i className="fas fa-code"></i></div>
                           <div>
-                            <h5 style={{ margin: '0 0 4px', color: '#1a1a2e', fontSize: '1rem', fontWeight: 600 }}>Hands-on Projects</h5>
-                            <p style={{ margin: 0, color: '#8892b0', fontSize: '0.85rem' }}>Build 10+ real-world projects</p>
+                            <h5 style={{ margin: '0 0 4px', color: 'var(--text-dark)', fontSize: '1rem', fontWeight: 600 }}>Hands-on Projects</h5>
+                            <p style={{ margin: 0, color: 'var(--text-body)', fontSize: '0.85rem' }}>Build 10+ real-world projects</p>
                           </div>
                         </div>
                         <div className="feature-item">
                           <div className="feature-icon" style={{ background: 'linear-gradient(135deg, rgba(255, 107, 107, 0.1), rgba(253, 121, 168, 0.1))', color: '#ff6b6b' }}><i className="fas fa-certificate"></i></div>
                           <div>
-                            <h5 style={{ margin: '0 0 4px', color: '#1a1a2e', fontSize: '1rem', fontWeight: 600 }}>Certificate</h5>
-                            <p style={{ margin: 0, color: '#8892b0', fontSize: '0.85rem' }}>Get a completion certificate</p>
+                            <h5 style={{ margin: '0 0 4px', color: 'var(--text-dark)', fontSize: '1rem', fontWeight: 600 }}>Certificate</h5>
+                            <p style={{ margin: 0, color: 'var(--text-body)', fontSize: '0.85rem' }}>Get a completion certificate</p>
                           </div>
                         </div>
                         <div className="feature-item">
                           <div className="feature-icon" style={{ background: 'linear-gradient(135deg, rgba(0, 206, 201, 0.1), rgba(0, 184, 148, 0.1))', color: '#00cec9' }}><i className="fas fa-mobile-alt"></i></div>
                           <div>
-                            <h5 style={{ margin: '0 0 4px', color: '#1a1a2e', fontSize: '1rem', fontWeight: 600 }}>Mobile Friendly</h5>
-                            <p style={{ margin: 0, color: '#8892b0', fontSize: '0.85rem' }}>Learn on any device</p>
+                            <h5 style={{ margin: '0 0 4px', color: 'var(--text-dark)', fontSize: '1rem', fontWeight: 600 }}>Mobile Friendly</h5>
+                            <p style={{ margin: 0, color: 'var(--text-body)', fontSize: '0.85rem' }}>Learn on any device</p>
                           </div>
                         </div>
                       </div>
@@ -335,53 +320,28 @@ export default function CourseDetailPage() {
                   {activeTab === 'content' && (
                     <div id="content">
                       <div className="content-list">
-                        <div className="content-item" style={{ cursor: 'pointer' }} onClick={() => handlePlayContent('1. Introduction to the Course', false, 0)}>
+                        <div className="content-item" style={{ cursor: 'pointer' }} onClick={() => handlePlayContent()}>
                           <div className="content-icon"><i className="fas fa-play"></i></div>
                           <div className="content-info">
                             <div className="content-name">1. Introduction to the Course</div>
                             <div className="content-duration">16 min</div>
                           </div>
                         </div>
-                        <div className="content-item" style={{ cursor: 'pointer' }} onClick={() => handlePlayContent('2. Setting up your Development Environment', false, 1)}>
-                          <div className="content-icon"><i className="fas fa-play"></i></div>
-                          <div className="content-info">
-                            <div className="content-name">2. Setting up your Development Environment</div>
-                            <div className="content-duration">22 min</div>
-                          </div>
-                        </div>
-                        <div className="content-item" style={{ cursor: 'pointer' }} onClick={() => handlePlayContent('3. Downloadable Resources & Cheatsheets', false, 2)}>
-                          <div className="content-icon"><i className="fas fa-file-alt"></i></div>
-                          <div className="content-info">
-                            <div className="content-name">3. Downloadable Resources & Cheatsheets</div>
-                            <div className="content-duration">1 file</div>
-                          </div>
-                        </div>
-                        <div className="content-item" style={{ cursor: 'pointer' }} onClick={() => handlePlayContent('Section 2: HTML 5 Fundamentals', true)}>
-                          <div className="content-icon"><i className="fas fa-lock" style={{ color: '#a0aec0', background: '#f0f0f8' }}></i></div>
-                          <div className="content-info">
-                            <div className="content-name" style={{ color: '#a0aec0' }}>Section 2: HTML 5 Fundamentals</div>
-                            <div className="content-duration">0/8 | 2hr 1min</div>
-                          </div>
-                        </div>
-                        <div className="content-item" style={{ cursor: 'pointer' }} onClick={() => handlePlayContent('Section 3: CSS Styling', true)}>
-                          <div className="content-icon"><i className="fas fa-lock" style={{ color: '#a0aec0', background: '#f0f0f8' }}></i></div>
-                          <div className="content-info">
-                            <div className="content-name" style={{ color: '#a0aec0' }}>Section 3: CSS Styling</div>
-                            <div className="content-duration">0/12 | 3hr 45min</div>
-                          </div>
-                        </div>
+                        <Link className="content-item" href="/studio#notes">Download guide & notes →</Link><Link className="content-item" href="/studio"><span>Practice in Study Studio →</span></Link>
+<Link className="content-item" href={enrolled?"/test/"+course._id:"/courses/"+course._id+"#enroll"}>{enrolled?"Take the course assessment":"Enroll to save assessment results"}</Link>
                       </div>
                     </div>
                   )}
                   
-                  {activeTab === 'qa' && (
+                  {activeTab==="qa"&&course.preview&&<p>Q&A is available on live courses. <Link href="/studio#tutor">Open your tutor</Link></p>}
+                  {activeTab === 'qa' && !course.preview && (
                     <div id="qa">
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-                        <h4 style={{ color: '#1a1a2e', fontSize: '1.4rem' }}>Course Q&A</h4>
+                        <h4 style={{ color: 'var(--text-dark)', fontSize: '1.4rem' }}>Course Q&A</h4>
                       </div>
                       
-                      <div style={{ background: '#f8f9fa', padding: '24px', borderRadius: '12px', marginBottom: '32px', border: '1px solid #eaeef2' }}>
-                        <h5 style={{ marginBottom: '16px', color: '#1a1a2e' }}>Ask a new question</h5>
+                      <div style={{ background: 'var(--surface-soft, #f8f9fa)', padding: '24px', borderRadius: '12px', marginBottom: '32px', border: '1px solid #eaeef2' }}>
+                        <h5 style={{ marginBottom: '16px', color: 'var(--text-dark)' }}>Ask a new question</h5>
                         <form onSubmit={handlePostQuestion} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                           <input type="text" placeholder="Question Title (e.g., Error on line 42)" required style={{ padding: '12px', borderRadius: '8px', border: '1px solid #d0d0e0', width: '100%', fontFamily: 'inherit' }} value={newQuestionTitle} onChange={e => setNewQuestionTitle(e.target.value)} />
                           <textarea placeholder="Describe your problem in detail..." required rows={3} style={{ padding: '12px', borderRadius: '8px', border: '1px solid #d0d0e0', width: '100%', resize: 'vertical', fontFamily: 'inherit' }} value={newQuestionContent} onChange={e => setNewQuestionContent(e.target.value)}></textarea>
@@ -391,7 +351,7 @@ export default function CourseDetailPage() {
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                         {questions.length === 0 ? (
-                          <p style={{ color: '#8892b0', textAlign: 'center', padding: '20px' }}>No questions yet. Be the first to ask!</p>
+                          <p style={{ color: 'var(--text-body)', textAlign: 'center', padding: '20px' }}>No questions yet. Be the first to ask!</p>
                         ) : (
                           questions.map((q: any) => (
                             <div key={q._id} style={{ padding: '20px', border: '1px solid #eaeef2', borderRadius: '12px' }}>
@@ -400,13 +360,13 @@ export default function CourseDetailPage() {
                                   {q.user.name.charAt(0).toUpperCase()}
                                 </div>
                                 <div>
-                                  <h5 style={{ margin: '0 0 4px', color: '#1a1a2e', fontSize: '1.1rem' }}>{q.title}</h5>
-                                  <p style={{ margin: '0 0 12px', color: '#4a4a6a', fontSize: '0.95rem', lineHeight: 1.5 }}>{q.content}</p>
-                                  <div style={{ display: 'flex', gap: '16px', fontSize: '0.85rem', color: '#a0aec0' }}>
+                                  <h5 style={{ margin: '0 0 4px', color: 'var(--text-dark)', fontSize: '1.1rem' }}>{q.title}</h5>
+                                  <p style={{ margin: '0 0 12px', color: 'var(--text-body)', fontSize: '0.95rem', lineHeight: 1.5 }}>{q.content}</p>
+                                  <div style={{ display: 'flex', gap: '16px', fontSize: '0.85rem', color: 'var(--text-body)' }}>
                                     <span><i className="far fa-user"></i> {q.user.name}</span>
                                     <span><i className="far fa-clock"></i> {new Date(q.createdAt).toLocaleDateString()}</span>
-                                    <span><i className="far fa-comment"></i> {q.replies.length} replies</span>
-                                  </div>
+  
+                                  </div><Replies id={q._id} replies={q.replies} course/>
                                 </div>
                               </div>
                             </div>
@@ -418,20 +378,21 @@ export default function CourseDetailPage() {
 
                   {activeTab === 'assessment' && (
                     <div id="assessment">
-                      <h4 style={{ color: '#1a1a2e', fontSize: '1.4rem', marginBottom: '8px' }}>Final Assessment</h4>
-                      <p style={{ color: '#8892b0', marginBottom: '24px' }}>Test your knowledge to complete the course and unlock your certificate. You need at least 60% to pass.</p>
+                      <h4 style={{ color: 'var(--text-dark)', fontSize: '1.4rem', marginBottom: '8px' }}>Final Assessment</h4>
+                      <p style={{ color: 'var(--text-body)', marginBottom: '24px' }}>{course.preview?"Preview tests are for practice only.":"Enrolled students earn a certificate by scoring at least 60% on the full assessment."}</p>
                       
-                      {!quizData ? (
+                      <Link className="btn btn-primary" style={{marginBottom:20}} href={"/test/"+course._id}>{course.preview?"Start practice test":"Start full assessment"}</Link>
+                      {quizData?.error?<p>Quick quiz unavailable. Please retry later.</p>:!quizData ? (
                         <div style={{ textAlign: 'center', padding: '40px' }}>Loading assessment...</div>
                       ) : (
-                        <div style={{ background: '#f8f9fa', padding: '32px', borderRadius: '16px', border: '1px solid #eaeef2' }}>
+                        <div style={{ background: 'var(--surface-soft, #f8f9fa)', padding: '32px', borderRadius: '16px', border: '1px solid #eaeef2' }}>
                           <h5 style={{ fontSize: '1.2rem', color: '#6c5ce7', marginBottom: '24px', borderBottom: '2px solid rgba(108,92,231,0.1)', paddingBottom: '12px' }}>
                             {quizData.title}
                           </h5>
                           
                           {quizData.questions.map((q: any, qIndex: number) => (
                             <div key={q.id} style={{ marginBottom: '32px' }}>
-                              <h6 style={{ fontSize: '1.05rem', color: '#1a1a2e', marginBottom: '16px', lineHeight: 1.4 }}>
+                              <h6 style={{ fontSize: '1.05rem', color: 'var(--text-dark)', marginBottom: '16px', lineHeight: 1.4 }}>
                                 {qIndex + 1}. {q.question}
                               </h6>
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -447,7 +408,7 @@ export default function CourseDetailPage() {
                                     alignItems: 'center',
                                     gap: '12px',
                                     transition: 'all 0.2s ease',
-                                    color: '#4a4a6a'
+                                    color: 'var(--text-body)'
                                   };
                                   
                                   if (quizSubmitted) {
@@ -475,7 +436,7 @@ export default function CourseDetailPage() {
                                       <div style={{ 
                                         width: '20px', height: '20px', borderRadius: '50%', 
                                         border: isSelected ? (quizSubmitted ? (q.correctAnswer === oIndex ? '6px solid #00b894' : '6px solid #ff6b6b') : '6px solid #6c5ce7') : '2px solid #a0aec0',
-                                        background: 'white', flexShrink: 0
+                                        background: 'var(--panel, white)', flexShrink: 0
                                       }}></div>
                                       <span>{opt}</span>
                                       
@@ -503,7 +464,7 @@ export default function CourseDetailPage() {
                               <h3 style={{ margin: '0 0 8px', color: quizScore >= 60 ? '#00b894' : '#ff6b6b' }}>
                                 {quizScore >= 60 ? '🎉 Passed!' : '❌ Failed'}
                               </h3>
-                              <p style={{ margin: 0, color: '#1a1a2e', fontSize: '1.1rem', fontWeight: 600 }}>Your Score: {quizScore}%</p>
+                              <p style={{ margin: 0, color: 'var(--text-dark)', fontSize: '1.1rem', fontWeight: 600 }}>Your Score: {quizScore}%</p>
                               <button 
                                 onClick={() => {
                                   setQuizSubmitted(false);
@@ -534,8 +495,8 @@ export default function CourseDetailPage() {
 
                   {activeTab === 'reviews' && (
                     <div id="reviews">
-                      <h4 style={{ color: '#1a1a2e', marginBottom: '8px' }}>Student Reviews</h4>
-                      <p style={{ color: '#8892b0' }}>Read what other students say about this course.</p>
+                      <h4 style={{ color: 'var(--text-dark)', marginBottom: '8px' }}>Student Reviews</h4>
+                      {course.preview?<p>Reviews unavailable in preview.</p>:<Reviews id={course._id} enrolled={!!enrolled} update={(rating,reviews)=>setCourse((c:any)=>({...c,rating,reviews}))}/>}
                     </div>
                   )}
                 </div>
@@ -545,15 +506,15 @@ export default function CourseDetailPage() {
             {/* Right Column (Sidebar) */}
             <div className="right-column">
               <div className="detail-sidebar">
-                <div className="enroll-section">
+                <div id="enroll" className="enroll-section">
                   <div className="course-price">
-                    <span className="original-price">₹{(course.price * 1.5).toFixed(0)}</span>
+                    
                     ₹{course.price}
                   </div>
-                  <button className="btn-enroll-lg" onClick={handleEnroll}>
-                    {!session ? 'Sign in to Enroll' : (course.price && course.price > 0 ? `Buy for ₹${course.price}` : 'Enroll Now')}
+                  <button className="btn-enroll-lg" disabled={course.preview} onClick={handleEnroll}>
+                    {course.preview ? 'Preview only · Enrollment offline' : enrolled?'Take assessment':!session ? 'Sign in to Enroll' : (course.price && course.price > 0 ? `Buy for ₹${course.price}` : 'Enroll Now')}
                   </button>
-                  <button className="btn-wishlist" onClick={handleWishlist} style={{ color: isWishlisted ? '#ff6b6b' : '', borderColor: isWishlisted ? 'rgba(255, 107, 107, 0.3)' : '', background: isWishlisted ? 'rgba(255, 107, 107, 0.05)' : '' }}>
+                  {saved.error&&<p role="alert">{saved.error}</p>}<button disabled={saved.disabled||course.preview} className="btn-wishlist" onClick={handleWishlist} style={{ color: isWishlisted ? '#ff6b6b' : '', borderColor: isWishlisted ? 'rgba(255, 107, 107, 0.3)' : '', background: isWishlisted ? 'rgba(255, 107, 107, 0.05)' : '' }}>
                     <i className={isWishlisted ? "fas fa-heart" : "far fa-heart"}></i> 
                     {isWishlisted ? 'Added to Wishlist' : 'Add to Wishlist'}
                   </button>
@@ -564,19 +525,19 @@ export default function CourseDetailPage() {
                   <ul className="includes-list">
                     <li className="includes-item">
                       <i className="fas fa-play-circle includes-icon"></i>
-                      <span>{course.hours || 40} hours on-demand video</span>
+                      <span>{course.hours} hours on-demand video</span>
                     </li>
                     <li className="includes-item">
                       <i className="fas fa-file-download includes-icon"></i>
-                      <span>50+ downloadable resources</span>
+                      <span>Downloadable Study Studio notes</span>
                     </li>
                     <li className="includes-item">
                       <i className="fas fa-mobile-alt includes-icon"></i>
-                      <span>Access on mobile and TV</span>
+                      <span>Mobile access</span>
                     </li>
                     <li className="includes-item">
                       <i className="fas fa-infinity includes-icon"></i>
-                      <span>Full lifetime access</span>
+                      <span>Self-paced assessments</span>
                     </li>
                     <li className="includes-item">
                       <i className="fas fa-award includes-icon"></i>
@@ -594,9 +555,7 @@ export default function CourseDetailPage() {
                       <p>{course.instructorRole || course.role || 'Senior Industry Professional'}</p>
                     </div>
                   </div>
-                  <p className="instructor-bio">
-                    {course.instructorName || course.instructor || 'Our instructor'} is an experienced professional with years of industry experience, dedicated to helping you master the material.
-                  </p>
+                  
                 </div>
               </div>
             </div>
@@ -624,11 +583,11 @@ export default function CourseDetailPage() {
           animation: 'modalPopIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
         }}>
           <div style={{ background: '#00cec9', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <i className="fas fa-info" style={{ fontSize: '14px', color: '#1a1a2e' }}></i>
+            <i className="fas fa-info" style={{ fontSize: '14px', color: 'var(--text-dark)' }}></i>
           </div>
           <div>
             <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600 }}>{toastMessage.title}</h4>
-            <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#a0aec0' }}>{toastMessage.desc}</p>
+            <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--text-body)' }}>{toastMessage.desc}</p>
           </div>
         </div>
       )}

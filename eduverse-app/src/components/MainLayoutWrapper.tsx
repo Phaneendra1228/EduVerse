@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Chatbot from "@/components/Chatbot";
-import GoogleTranslate from "@/components/GoogleTranslate";
+import Theme from "./Theme";
 
 export default function MainLayoutWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -13,7 +13,7 @@ export default function MainLayoutWrapper({ children }: { children: React.ReactN
   const isAdmin = pathname?.startsWith("/admin");
 
   if (isDashboard || isLogin || isAdmin) {
-    return <>{children}</>;
+    return <><div className="floating-theme"><Theme/></div>{children}</>;
   }
 
   return (

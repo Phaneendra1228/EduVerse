@@ -1,17 +1,19 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+import Link from '@/components/IntentLink';
 import { usePathname } from 'next/navigation';
-import { signOut } from 'next-auth/react';
+import { signOut, useSession } from 'next-auth/react';
 
 import './admin.css';
+import { useSidebar } from "@/lib/useSidebar";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const {data:session}=useSession();
   const pathname = usePathname();
-  const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useSidebar("admin-navigation");
 
-  const isActive = (path: string) => pathname === path ? 'active' : '';
+  const isActive = (path: string) => pathname === path || (path !== "/admin" && pathname.startsWith(path + "/")) ? 'active' : '';
 
   return (
     <div className="admin-layout">
@@ -19,14 +21,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {isSidebarOpen && <div className="admin-sidebar-overlay" onClick={() => setIsSidebarOpen(false)}></div>}
       
       {/* Sidebar */}
-      <aside className={`admin-sidebar ${isSidebarOpen ? 'open' : ''}`}>
+      <aside id="admin-navigation" className={`admin-sidebar ${isSidebarOpen ? 'open' : ''}`}>
         <div className="admin-sidebar-header">
           <Link href="/" className="admin-logo">
             <i className="fas fa-graduation-cap"></i>
             <span className="admin-logo-text">EduVerse</span>
             <span className="admin-badge">ADMIN</span>
           </Link>
-          <button className="admin-mobile-close" onClick={() => setIsSidebarOpen(false)}>
+          <button aria-label="Close admin navigation" className="admin-mobile-close" onClick={() => setIsSidebarOpen(false)}>
             <i className="fas fa-times"></i>
           </button>
         </div>
@@ -38,6 +40,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Link href="/admin/courses" className={`admin-nav-link ${isActive('/admin/courses')}`} onClick={() => setIsSidebarOpen(false)}>
             <i className="fas fa-book"></i> Manage Courses
           </Link>
+          <Link href="/admin/analytics" className={`admin-nav-link ${isActive("/admin/analytics")}`} onClick={()=>setIsSidebarOpen(false)}><i className="fas fa-chart-line"/>Analytics</Link>
           <Link href="/admin/users" className={`admin-nav-link ${isActive('/admin/users')}`} onClick={() => setIsSidebarOpen(false)}>
             <i className="fas fa-users"></i> Manage Users
           </Link>
@@ -55,17 +58,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* Topbar */}
         <header className="admin-topbar">
           <div className="admin-topbar-left">
-            <button className="admin-hamburger" onClick={() => setIsSidebarOpen(true)}>
+            <button aria-label="Open admin navigation" aria-expanded={isSidebarOpen} aria-controls="admin-navigation" className="admin-hamburger" onClick={() => setIsSidebarOpen(true)}>
               <i className="fas fa-bars"></i>
             </button>
             <h2>Admin Portal</h2>
           </div>
           <div className="admin-topbar-actions">
-            <button className="admin-icon-btn">
-              <i className="fas fa-bell"></i>
-            </button>
+            <Link href="/dashboard#notifications" aria-label="View notifications on dashboard" className="admin-icon-btn"><i className="fas fa-bell"/></Link>
             <div className="admin-avatar">
-              AD
+              {session?.user?.name?.trim().slice(0,2).toUpperCase() || "AD"}
             </div>
           </div>
         </header>

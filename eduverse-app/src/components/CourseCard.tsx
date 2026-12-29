@@ -1,13 +1,16 @@
 "use client";
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
+import Link from '@/components/IntentLink';
+function thumbnail(src?: string) {
+  return src?.replace(/^\/images\/(about-banner|hero-banner|meeting-banner|course-webdev|course-mobile|course-datascience|learn)\.png$/, "/images/$1.webp");
+}
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 
 interface CourseProps {
   course: {
+    preview?: boolean;
     _id?: string;
     id?: number;
     title: string;
@@ -50,17 +53,17 @@ export default function CourseCard({ course }: CourseProps) {
   return (
     <div className="course-card">
       <div className="course-card-img">
-        <img src={course.image || course.img} alt={course.title} loading="lazy" />
-        <span className="course-card-tag">{course.tag}</span>
+        <img src={thumbnail(course.image || course.img)} alt={course.title} loading="lazy" decoding="async" />
+        <span className="course-card-tag">{course.tag}{course.preview ? " · Preview" : ""}</span>
         <span className="course-card-price">₹{String(course.price).replace(/[^0-9.]/g, '')}</span>
       </div>
       <div className="course-card-body">
-        <h3>{course.title}</h3>
+        <h3><Link href={`/courses/${course._id || course.id}`}>{course.title}</Link></h3>
         <p>{course.description || course.desc}</p>
         <div className="course-meta">
           <div className="course-rating">
             {'★'.repeat(Math.floor(course.rating))}{'☆'.repeat(5 - Math.floor(course.rating))}
-            <span>{course.rating} ({course.reviews.toLocaleString()})</span>
+            <span>{course.rating} ({(course.reviews ?? 0).toLocaleString()})</span>
           </div>
           <span>⏱ {course.hours} hours</span>
         </div>

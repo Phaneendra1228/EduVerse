@@ -1,0 +1,179 @@
+.studio {
+  padding: 55px 0 90px;
+  font: 16px/1.6 var(--font-inter);
+  overflow-wrap: anywhere;
+}
+.studio h1,
+.studio h2,
+.studio h3 {
+  font-family: var(--font-outfit);
+  margin: 12px 0;
+}
+.studio h1 {
+  font-size: clamp(32px, 5vw, 54px);
+  letter-spacing: -0.04em;
+}
+.studio small,
+.studio a {
+  color: #6843e8;
+  font-weight: 700;
+}
+.studio .workspace {
+  display: grid;
+  grid-template-columns: 195px minmax(0, 1fr);
+  gap: 25px;
+  margin-top: 22px;
+}
+.studio section,
+.studio .step,
+.studio fieldset,
+.studio textarea,
+.studio input:not([type]),
+.studio select {
+  border: 1px solid #dedbea;
+  border-radius: 14px;
+  padding: 14px;
+  display: block;
+  margin: 12px 0;
+  max-width: 100%;
+  font: inherit;
+  background: inherit;
+  color: inherit;
+}
+.studio section {
+  margin: 0;
+  padding: clamp(16px, 4vw, 40px);
+  background: #faf9ff;
+}
+.studio aside {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.studio button {
+  border: 0;
+  font: 600 15px var(--font-inter);
+  padding: 13px 17px;
+  border-radius: 10px;
+  margin: 6px 6px 6px 0;
+  background: #623bdd;
+  color: white;
+  cursor: pointer;
+}
+.studio button:hover {
+  background: #4720ba;
+}
+.studio button:disabled {
+  opacity: 0.6;
+}
+.studio aside button {
+  text-align: left;
+  margin: 0;
+}
+.studio aside button[aria-pressed="false"] {
+  background: transparent;
+  color: inherit;
+}
+.studio aside button:hover {
+  outline: 1px solid #936af5;
+}
+.studio .score,
+.studio .choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+}
+.studio .score > * {
+  background: #e9e1ff;
+  color: #4926a1;
+  padding: 7px 14px;
+  border-radius: 24px;
+}
+.studio .score span {
+  background: #fff1cb;
+  color: #724400;
+}
+.studio .choices label {
+  max-width: 100%;
+}
+.studio select {
+  margin: 4px 0;
+}
+.studio option {
+  background: white;
+  color: #17162c;
+}
+.studio progress {
+  width: 100%;
+  accent-color: #643ce4;
+}
+.studio input {
+  accent-color: #643ce4;
+}
+.studio fieldset label {
+  padding-right: 20px;
+}
+.studio textarea {
+  min-height: 165px;
+  width: 100%;
+}
+.studio pre {
+  white-space: pre-wrap;
+  font: inherit;
+  margin: 18px 0;
+}
+.studio .award svg {
+  display: block;
+}
+@media (max-width: 760px) {
+  .studio .workspace {
+    display: block;
+  }
+  .studio aside {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .studio aside button {
+    padding: 10px;
+  }
+}
+@media print {
+  body:has(.award) * {
+    visibility: hidden;
+  }
+  .studio .award,
+  .studio .award * {
+    visibility: visible;
+  }
+  .studio .award {
+    position: absolute;
+    left: 10%;
+    top: 15%;
+    color: black;
+  }
+  .studio .award button {
+    display: none;
+  }
+}
+.studio.container {
+  padding: 55px 24px 90px;
+}
+.studio button,
+.studio aside button[aria-pressed="true"] {
+  background: var(--gradient-primary);
+  border-radius: 50px;
+}
+.studio button:hover {
+  filter: brightness(0.92);
+}
+.studio section {
+  background: var(--bg-section);
+  box-shadow: var(--shadow-sm);
+}
+.studio .score strong {
+  background: var(--gradient-hero);
+  color: var(--accent-light);
+}

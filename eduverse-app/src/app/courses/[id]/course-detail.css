@@ -1,7 +1,7 @@
 /* Course Detail CSS */
 
 .course-detail-hero {
-    background: linear-gradient(rgba(26, 26, 46, 0.9), rgba(108, 92, 231, 0.8)), url('/images/hero-banner.png');
+    background: linear-gradient(rgba(26, 26, 46, 0.9), rgba(108, 92, 231, 0.8)), url('/images/hero-banner.webp');
     background-size: cover;
     background-position: center;
     padding: 80px 0 60px;
@@ -53,12 +53,12 @@
 
 .course-detail-content {
     padding: 60px 0;
-    background: #fafaff;
+    background: var(--surface-soft,#fafaff);
     min-height: 50vh;
 }
 
 .video-section {
-    background: white;
+    background: var(--panel,white);
     border-radius: 16px;
     overflow: hidden;
     box-shadow: 0 10px 30px rgba(0,0,0,0.05);
@@ -99,7 +99,7 @@
 
 .play-button:hover {
     transform: scale(1.1);
-    background: white;
+    background: var(--panel,white);
     color: #6c5ce7;
     border-color: white;
     box-shadow: 0 0 20px rgba(108, 92, 231, 0.4);
@@ -113,14 +113,14 @@
 .video-title {
     font-size: 1.25rem;
     font-weight: 700;
-    color: #1a1a2e;
+    color: var(--text-dark,#1a1a2e);
     margin-bottom: 12px;
 }
 
 .video-meta {
     display: flex;
     gap: 24px;
-    color: #8892b0;
+    color: var(--text-body,#8892b0);
     font-size: 0.9rem;
 }
 
@@ -131,7 +131,7 @@
 }
 
 .course-tabs {
-    background: white;
+    background: var(--panel,white);
     border-radius: 16px;
     overflow: hidden;
     box-shadow: 0 10px 30px rgba(0,0,0,0.05);
@@ -150,7 +150,7 @@
     padding: 16px 24px;
     font-size: 0.95rem;
     font-weight: 600;
-    color: #8892b0;
+    color: var(--text-body,#8892b0);
     cursor: pointer;
     border-bottom: 3px solid transparent;
     transition: all 0.2s ease;
@@ -159,14 +159,14 @@
 }
 
 .tab-btn:hover {
-    color: #1a1a2e;
-    background: #fafaff;
+    color: var(--text-dark,#1a1a2e);
+    background: var(--surface-soft,#fafaff);
 }
 
 .tab-btn.active {
     color: #6c5ce7;
     border-bottom-color: #6c5ce7;
-    background: #fafaff;
+    background: var(--surface-soft,#fafaff);
 }
 
 .tab-content {
@@ -175,7 +175,7 @@
 
 .course-description {
     line-height: 1.7;
-    color: #4a4a6a;
+    color: var(--text-body,#4a4a6a);
     margin-bottom: 32px;
     font-size: 0.95rem;
 }
@@ -192,7 +192,7 @@
     align-items: center;
     gap: 16px;
     padding: 16px;
-    background: #f8f9fc;
+    background: var(--surface-soft,#f8f9fc);
     border-radius: 12px;
     border: 1px solid #f0f0f8;
     transition: transform 0.2s;
@@ -217,7 +217,7 @@
 
 /* Sidebar styling */
 .detail-sidebar {
-    background: white;
+    background: var(--panel,white);
     border-radius: 16px;
     padding: 32px;
     box-shadow: 0 10px 30px rgba(0,0,0,0.05);
@@ -236,7 +236,7 @@
 .course-price {
     font-size: 2.2rem;
     font-weight: 800;
-    color: #1a1a2e;
+    color: var(--text-dark,#1a1a2e);
     margin-bottom: 20px;
     display: flex;
     align-items: center;
@@ -273,8 +273,8 @@
 }
 
 .btn-wishlist {
-    background: #fafaff;
-    color: #4a4a6a;
+    background: var(--surface-soft,#fafaff);
+    color: var(--text-body,#4a4a6a);
     border: 2px solid #e8e8f0;
     padding: 14px 32px;
     border-radius: 12px;
@@ -289,8 +289,8 @@
 }
 
 .btn-wishlist:hover {
-    background: #f0f0f8;
-    color: #1a1a2e;
+    background: var(--surface-soft,#f0f0f8);
+    color: var(--text-dark,#1a1a2e);
     border-color: #d0d0e0;
 }
 
@@ -301,7 +301,7 @@
 .includes-title {
     font-size: 1.1rem;
     font-weight: 700;
-    color: #1a1a2e;
+    color: var(--text-dark,#1a1a2e);
     margin-bottom: 16px;
 }
 
@@ -316,7 +316,7 @@
     align-items: center;
     gap: 12px;
     margin-bottom: 12px;
-    color: #4a4a6a;
+    color: var(--text-body,#4a4a6a);
     font-size: 0.95rem;
 }
 
@@ -354,19 +354,19 @@
 
 .instructor-details h5 {
     margin: 0 0 4px 0;
-    color: #1a1a2e;
+    color: var(--text-dark,#1a1a2e);
     font-weight: 700;
     font-size: 1.05rem;
 }
 
 .instructor-details p {
     margin: 0;
-    color: #8892b0;
+    color: var(--text-body,#8892b0);
     font-size: 0.85rem;
 }
 
 .instructor-bio {
-    color: #4a4a6a;
+    color: var(--text-body,#4a4a6a);
     line-height: 1.6;
     font-size: 0.9rem;
     margin: 0;
@@ -385,12 +385,12 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    background: white;
+    background: var(--panel,white);
     transition: background 0.2s;
 }
 
 .content-item:hover {
-    background: #fafaff;
+    background: var(--surface-soft,#fafaff);
 }
 
 .content-item:last-child {
@@ -403,13 +403,13 @@
 
 .content-name {
     font-weight: 600;
-    color: #1a1a2e;
+    color: var(--text-dark,#1a1a2e);
     margin-bottom: 4px;
     font-size: 0.95rem;
 }
 
 .content-duration {
-    color: #8892b0;
+    color: var(--text-body,#8892b0);
     font-size: 0.85rem;
 }
 

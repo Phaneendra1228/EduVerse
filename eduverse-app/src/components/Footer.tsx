@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from '@/components/IntentLink';
 
 export default function Footer() {
   return (
@@ -30,20 +30,17 @@ export default function Footer() {
           <div className="footer-col">
             <h4>Contact Us</h4>
             <ul className="footer-contact">
-              <li><i className="fas fa-phone"></i> +91 98765 43210</li>
-              <li><i className="fas fa-envelope"></i> contact@eduverse.com</li>
-              <li><i className="fas fa-map-marker-alt"></i> Hyderabad, India</li>
-              <li><i className="fas fa-globe"></i> www.eduverse.com</li>
+              <li><Link href="/help#support">Private support requests</Link></li><li><Link href="/community">Community discussions</Link></li>
+              <li><i className="fas fa-globe"></i> <Link href="/">EduVerse home</Link></li>
             </ul>
           </div>
         </div>
         <div className="footer-bottom">
           <p>© 2026 EduVerse. All Rights Reserved.</p>
           <div className="footer-social">
-            <a href="#" aria-label="Facebook"><i className="fab fa-facebook-f"></i></a>
-            <a href="#" aria-label="Twitter"><i className="fab fa-twitter"></i></a>
-            <a href="#" aria-label="LinkedIn"><i className="fab fa-linkedin-in"></i></a>
-            <a href="#" aria-label="Instagram"><i className="fab fa-instagram"></i></a>
+            <Link href="/community" aria-label="Community"><i className="fas fa-users"/></Link>
+            <Link href="/help" aria-label="Help"><i className="fas fa-circle-question"/></Link>
+            <Link href="/settings" aria-label="Settings"><i className="fas fa-gear"/></Link>
           </div>
         </div>
       </div>

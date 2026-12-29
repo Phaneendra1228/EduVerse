@@ -1,60 +1,13 @@
 "use client";
 
+import {useStudyTime,useLearning} from "@/lib/useLearning";
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
+import Link from '@/components/IntentLink';
 import { useParams, useRouter } from 'next/navigation';
 import './test.css';
 
-// Dynamic Question Generator Helper
-const generateQuestionsForCourse = (courseTag: string = '', courseTitle: string = '') => {
-  const tag = courseTag.toLowerCase();
-  const title = courseTitle.toLowerCase();
-
-  if (tag.includes('web') || title.includes('web') || title.includes('react') || title.includes('full-stack')) {
-    return [
-      { question: "Which HTML tag is used to define an internal style sheet?", options: ["<css>", "<script>", "<style>", "<link>"], correctAnswer: 2 },
-      { question: "What does CSS stand for?", options: ["Creative Style Sheets", "Cascading Style Sheets", "Computer Style Sheets", "Colorful Style Sheets"], correctAnswer: 1 },
-      { question: "In React, how do you pass data from a parent component to a child component?", options: ["Using state", "Using props", "Using context", "Using Redux"], correctAnswer: 1 },
-      { question: "Which of the following is NOT a JavaScript data type?", options: ["String", "Boolean", "Float", "Undefined"], correctAnswer: 2 },
-      { question: "What does the 'M' in MERN stack stand for?", options: ["MySQL", "MongoDB", "Mongoose", "MariaDB"], correctAnswer: 1 },
-      { question: "Which CSS property is used to control the space outside an element's border?", options: ["padding", "spacing", "margin", "border-spacing"], correctAnswer: 2 },
-      { question: "What is the purpose of the useState hook in React?", options: ["To fetch data from APIs", "To handle routing", "To manage state in functional components", "To manipulate the DOM directly"], correctAnswer: 2 },
-      { question: "How do you create a function in JavaScript?", options: ["function myFunction()", "function = myFunction()", "create myFunction()", "def myFunction()"], correctAnswer: 0 },
-      { question: "Which HTML element is used for the largest heading?", options: ["<heading>", "<h1>", "<head>", "<h6>"], correctAnswer: 1 },
-      { question: "What does API stand for?", options: ["Automated Programming Interface", "Application Programming Interface", "Advanced Protocol Integration", "Application Protocol Interface"], correctAnswer: 1 }
-    ];
-  }
-
-  if (tag.includes('data') || title.includes('python') || title.includes('ai') || title.includes('machine')) {
-    return [
-      { question: "Which of the following is a core Python library for data manipulation?", options: ["React", "Django", "Pandas", "Flask"], correctAnswer: 2 },
-      { question: "What does 'ML' stand for in computer science?", options: ["Maximum Logic", "Machine Learning", "Micro Layouts", "Matrix Loading"], correctAnswer: 1 },
-      { question: "Which function is used to output text to the console in Python?", options: ["console.log()", "print()", "echo()", "system.out.println()"], correctAnswer: 1 },
-      { question: "What is a tuple in Python?", options: ["A mutable array", "A dictionary of key-value pairs", "An immutable sequence of elements", "A type of loop"], correctAnswer: 2 },
-      { question: "Which of the following is used to train a neural network?", options: ["Bootstrap", "Backpropagation", "Binary Search", "Breadth-First Search"], correctAnswer: 1 },
-      { question: "What does 'SQL' stand for?", options: ["Structured Query Language", "Standard Query Logic", "System Query Link", "Simple Question Language"], correctAnswer: 0 },
-      { question: "Which keyword is used to define a function in Python?", options: ["function", "def", "func", "define"], correctAnswer: 1 },
-      { question: "What is the primary purpose of a database index?", options: ["To secure data", "To speed up data retrieval", "To format tables", "To backup data"], correctAnswer: 1 },
-      { question: "In machine learning, what is overfitting?", options: ["When a model learns the training data too well, failing to generalize", "When a model is too simple", "When training takes too long", "When a dataset has too many rows"], correctAnswer: 0 },
-      { question: "What is a 'DataFrame' in Pandas?", options: ["A 1D array", "A 2-dimensional labeled data structure", "A 3D tensor", "A database connection object"], correctAnswer: 1 }
-    ];
-  }
-
-  // Generic Questions Fallback
-  return [
-    { question: "Which of the following represents a boolean value?", options: ["'true'", "1", "true", "0.5"], correctAnswer: 2 },
-    { question: "What is the primary purpose of version control systems like Git?", options: ["To compile code automatically", "To track changes in source code during development", "To write better algorithms", "To deploy applications to the cloud"], correctAnswer: 1 },
-    { question: "What is a 'bug' in software development?", options: ["An insect inside the computer case", "A feature requested by the client", "An error, flaw, or fault in the code", "A high-performance algorithm"], correctAnswer: 2 },
-    { question: "Which protocol is primarily used to transmit web pages?", options: ["FTP", "SMTP", "HTTP", "SSH"], correctAnswer: 2 },
-    { question: "What does 'GUI' stand for?", options: ["General User Integration", "Graphical User Interface", "Global Universal Identifier", "Graphical Unit Interface"], correctAnswer: 1 },
-    { question: "Which of the following is an example of an operating system?", options: ["Microsoft Word", "Google Chrome", "Linux", "Python"], correctAnswer: 2 },
-    { question: "What is an algorithm?", options: ["A physical computer component", "A programming language", "A step-by-step set of instructions to solve a problem", "A type of database"], correctAnswer: 2 },
-    { question: "What does 'IDE' stand for?", options: ["Integrated Development Environment", "Internal Design Engine", "Interactive Data Explorer", "Internet Deployment Enterprise"], correctAnswer: 0 },
-    { question: "Which symbol is typically used for single-line comments in many C-style languages?", options: ["<!--", "/*", "//", "#"], correctAnswer: 2 },
-    { question: "What is a variable in programming?", options: ["A mathematical equation", "A named container for storing data values", "A type of error", "A compiled program file"], correctAnswer: 1 }
-  ];
-};
-
+import {generateQuestionsForCourse} from "@/lib/questions";
+import {catalog,previews} from "@/lib/catalog";
 export default function QuizInterface() {
   const params = useParams();
   const router = useRouter();
@@ -69,6 +22,8 @@ export default function QuizInterface() {
   const [score, setScore] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
   
+  const {data}=useLearning("courses");
+  useStudyTime(!isFinished&&data?.courses.some(c=>c._id===course?._id)?course?._id:undefined);
   // Timer State (3 minutes total)
   const [timeLeft, setTimeLeft] = useState(180);
 
@@ -91,26 +46,25 @@ export default function QuizInterface() {
   const finalScore = questions.length ? Math.round((score / questions.length) * 100) : 0;
   const passed = finalScore >= 60;
 
+  const [answers,setAnswers]=useState<number[]>([])
+  const [saved,setSaved]=useState(false)
+  const [message,setMessage]=useState("")
   // Background Progress Update
   useEffect(() => {
-    if (isFinished && course) {
-      // Award 100% progress if they passed, 50% if they failed but completed it
-      const progressToAward = passed ? 100 : 50;
-      
+    if(isFinished && course && !course.preview){
       fetch('/api/users/progress', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           courseId: course._id || params?.id, 
-          progressIncrement: progressToAward 
+          answers
         })
-      }).catch(err => console.error("Failed to update progress:", err));
+      }).then(res=>{setSaved(res.ok);setMessage(res.ok?"Result saved to your dashboard.":res.status===401||res.status===403?"Practice only. Sign in and enroll to save your result.":"Could not save the result. Please retry.")}).catch(()=>setMessage("Result could not be saved."));
     }
-  }, [isFinished, course, passed, params?.id]);
+  }, [isFinished, course, answers, params?.id]);
 
   useEffect(() => {
-    fetch('/api/courses')
-      .then(res => res.json())
+    (String(params.id).startsWith("preview-") ? Promise.resolve(previews) : catalog())
       .then(data => {
         if (Array.isArray(data)) {
           const courseId = params?.id as string;
@@ -120,7 +74,7 @@ export default function QuizInterface() {
           if (found) {
             setQuestions(generateQuestionsForCourse(found.tag || '', found.title || ''));
           } else {
-            setQuestions(generateQuestionsForCourse());
+            setQuestions([]);
           }
         }
         setLoading(false);
@@ -135,11 +89,12 @@ export default function QuizInterface() {
     return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><h2>Loading Test Environment...</h2></div>;
   }
 
-  if (!questions.length) return null;
+  if (!questions.length) return <div className="section container"><h2>Assessment unavailable</h2><Link href="/courses">Browse courses</Link></div>;
 
   const handleNext = () => {
     if (selectedOption === null) return;
 
+    setAnswers(previous=>[...previous,selectedOption]);
     // Check answer
     if (selectedOption === questions[currentQuestionIndex].correctAnswer) {
       setScore(prev => prev + 1);
@@ -182,7 +137,8 @@ export default function QuizInterface() {
           </p>
           
           <div className="results-actions">
-            {passed && (
+            {course?.preview?"Preview practice only":message}
+            {passed && saved && (
               <button className="btn-return" onClick={() => router.push(course ? `/certificate/${course._id || params.id}` : '/dashboard')} style={{ background: 'var(--gold)', color: '#1a1a2e' }}>
                 <i className="fas fa-award"></i> Claim Certificate
               </button>

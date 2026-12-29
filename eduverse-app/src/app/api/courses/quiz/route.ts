@@ -1,49 +1,19 @@
-import { NextResponse } from 'next/server';
+import { Course } from "@/models/Course";
+import connect from "@/lib/mongodb";
+import { generateQuestionsForCourse } from "@/lib/questions";
+import { coursesData } from "@/lib/data";
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const courseId = searchParams.get('courseId');
-
-  // We serve a dynamic, generic 3-question quiz for the course
-  // In a real production app, this would query a Quiz database model
-  const quiz = {
-    title: "Final Course Assessment",
-    questions: [
-      {
-        id: 1,
-        question: "What is the primary purpose of the technologies taught in this course?",
-        options: [
-          "To build scalable, modern applications",
-          "To repair hardware components",
-          "To write low-level assembly code",
-          "To design 3D animations"
-        ],
-        correctAnswer: 0
-      },
-      {
-        id: 2,
-        question: "Which of the following is considered a best practice when writing code for this stack?",
-        options: [
-          "Putting all logic into a single massive file",
-          "Using descriptive variable names and modular components",
-          "Ignoring errors and warnings",
-          "Hardcoding API keys into the frontend"
-        ],
-        correctAnswer: 1
-      },
-      {
-        id: 3,
-        question: "How do you deploy the final application to a production environment?",
-        options: [
-          "Copying files manually via USB drive",
-          "Printing the code and faxing it to a server",
-          "Using a CI/CD pipeline and cloud hosting (e.g. Vercel, AWS)",
-          "Leaving it on localhost permanently"
-        ],
-        correctAnswer: 2
-      }
-    ]
-  };
-
-  return NextResponse.json(quiz);
+  const id = new URL(request.url).searchParams.get("courseId") || "";
+  let course: {title:string;tag:string} | null | undefined;
+  if (/^preview-\d+$/.test(id)) {
+    course = coursesData.find(row => "preview-" + row.id === id);
+  } else if (/^[a-f0-9]{24}$/i.test(id)) {
+    await connect();
+    course = await Course.findById(id).select("title tag").lean();
+  }
+  if (!course) return Response.json({error:"Course not found"},{status:404});
+  const questions = generateQuestionsForCourse(course.tag,course.title)
+    .slice(0,3).map((q,i)=>({...q,id:i+1}));
+  return Response.json({ title: course.title + " · Practice only", questions });
 }

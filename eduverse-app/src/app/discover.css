@@ -1,0 +1,428 @@
+.top-bar-social {
+  align-items: center;
+}
+.top-bar-social .studio-link,
+.themeSwitch {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+.themeSwitch {
+  background: none;
+  border: none;
+  display: flex;
+  cursor: pointer;
+}
+@media (min-width: 769px) and (max-width: 1199px) {
+  .navbar .container {
+    height: auto;
+    min-height: 72px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding-block: 10px;
+  }
+  .nav-links {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+.discovery .section-header a {
+  color: var(--primary);
+  font-weight: 600;
+}
+.discovery
+  :is(.ev-topics, .ev-tools, .ev-row, .ev-plan, .ev-days, .studioCall) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.discovery .ev-topics {
+  justify-content: center;
+  margin-bottom: 32px;
+}
+.discovery :is(.ev-topics, .ev-tools, .ev-row, .ev-days, article) > button,
+.ev-days button,
+.ev-tools select,
+.ev-tools label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #6c5ce733;
+  border-radius: 50px;
+  padding: 11px 16px;
+  font: 500 0.9rem var(--font-inter);
+  background: var(--panel, #fff);
+  color: var(--text-body);
+  transition: var(--transition);
+  cursor: pointer;
+}
+.discovery button svg,
+.ev-topics span {
+  display: flex;
+}
+.ev-topics svg {
+  width: 19px;
+  height: 19px;
+}
+.discovery button:not(.btn):hover {
+  border-color: var(--primary);
+}
+.discovery button[aria-pressed="true"] {
+  background: var(--gradient-primary);
+  color: white;
+}
+.ev-tools {
+  margin: 20px auto 32px;
+}
+.ev-tools label {
+  flex: 1;
+  min-width: 220px;
+}
+.ev-tools label:focus-within {
+  outline: 2px solid var(--primary);
+}
+.ev-tools input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.ev-row,
+.studioCall,
+.ev-plan {
+  justify-content: space-between;
+}
+.discovery article {
+  position: relative;
+}
+.discovery article > .course-card {
+  height: 100%;
+}
+.discovery article > button {
+  position: absolute;
+  right: 15px;
+  top: 145px;
+  padding: 10px;
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+.studioCall,
+.ev-plan {
+  margin-top: 32px;
+  padding: 32px;
+  border-radius: var(--radius-lg);
+  background: var(--panel, #fff);
+  box-shadow: var(--shadow-sm);
+}
+.studioCall {
+  background: var(--gradient-hero);
+  color: white;
+}
+.ev-plan small {
+  color: var(--text-body);
+}
+.discovery .ev-days {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.ev-days button {
+  padding: 9px 6px;
+  width: 50px;
+  flex-direction: column;
+  border-radius: 12px;
+  margin: 4px 0;
+  min-height: 38px;
+}
+.ev-days button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.night body {
+  color-scheme: dark;
+  --text-muted: #b4bdd6;
+  background: var(--bg-dark);
+  --panel: #191930;
+  --bg-section: #12122a;
+  --text-dark: #f8f9ff;
+  --text-body: #d7d7ec;
+  color: var(--text-dark);
+}
+.night
+  :is(
+    .section-light,
+    .section:not(.section-dark),
+    .studio section,
+    .course-card,
+    .feature-card,
+    .accordion-item
+  ) {
+  background: var(--panel);
+}
+.night .course-card-price {
+  color: #17162c;
+}
+.night .studio :is(a, small) {
+  color: #beb4ff;
+}
+@media (max-width: 650px) {
+  .studioCall,
+  .ev-plan {
+    padding: 16px;
+  }
+  .ev-days {
+    width: 100%;
+  }
+  .ev-days div {
+    flex: 1;
+    min-width: 0;
+  }
+  .ev-days button {
+    width: 100%;
+    font-size: 11px;
+    padding-inline: 0;
+  }
+  .discovery .ev-topics {
+    gap: 6px;
+  }
+  .discovery .ev-topics button {
+    font-size: 12px;
+    padding: 9px;
+  }
+  .ev-tools label {
+    flex-basis: 100%;
+  }
+}
+.floating-theme {
+  position: fixed;
+  z-index: 1200;
+  bottom: 20px;
+  right: 20px;
+  border-radius: 50%;
+  background: #15152b;
+  box-shadow: 0 3px 14px #0002;
+}
+.floating-theme button {
+  padding: 12px;
+}
+.night body {
+  --surface-soft: #111126;
+}
+.night
+  :is(
+    .roadmap-content,
+    .resume-form,
+    .resume-preview,
+    .ats-guide,
+    .skills-panel,
+    .profile-card,
+    .accordion-item,
+    .chatbot-panel,
+    .chatbot-messages,
+    .chatbot-input,
+    .notif-dropdown,
+    .notif-item,
+    .dropdown-header
+  ) {
+  background: var(--panel);
+  color: var(--text-dark);
+}
+.night
+  :is(
+    input:not([type="checkbox"], [type="radio"]),
+    textarea,
+    select,
+    .form-group input,
+    .form-group textarea,
+    .form-group select
+  ) {
+  background-color: #101024;
+  color: #f8f9ff;
+  border-color: #575878;
+}
+.night
+  :is(
+    .form-group label,
+    .notif-item p,
+    .resume-form h3,
+    .skills-panel h3,
+    .ats-guide h3,
+    .resume-preview h3,
+    .profile-card h3
+  ) {
+  color: var(--text-dark);
+}
+.night
+  :is(
+    .roadmap-content .tech-tag,
+    .section-header .tag,
+    .section-header a,
+    .discovery .section-header a,
+    .btn-secondary,
+    .studio small,
+    .accordion-header,
+    .resume-preview h4,
+    .meeting-tag
+  ) {
+  color: #c8bfff;
+}
+.night .btn-secondary:hover {
+  color: white;
+}
+.night :is(.chatbot-input input, .chat-msg.bot) {
+  color: #f7f7ff;
+  background: #262644;
+}
+.night .chatbot-header {
+  color: white;
+}
+.night .cert-page-wrapper {
+  color: #1a1a2e;
+  color-scheme: light;
+}
+#page-settings label {
+  flex-shrink: 0;
+  margin-left: 14px;
+}
+#page-settings label:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+#page-about .stat-card p {
+  color: var(--text-body);
+}
+#page-course-detail
+  :is(.left-column, .right-column, .video-section, .course-detail-grid > *) {
+  min-width: 0;
+  max-width: 100%;
+}
+#page-course-detail iframe {
+  width: 100%;
+  max-width: 100%;
+}
+.community-grid > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  .community-grid,
+  .payment-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .payment-grid > div {
+    min-width: 0;
+  }
+  #page-course-detail .course-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .page-transition-wrapper > div > div > div[style*="space-between"] {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}
+@media print {
+  .floating-theme,
+  .top-bar,
+  .navbar,
+  .chatbot-btn,
+  footer {
+    display: none !important;
+  }
+  .night body {
+    color-scheme: light;
+    --text-dark: #17162c;
+    --text-body: #42425a;
+    --panel: white;
+    background: white;
+  }
+}
+
+.admin-main {
+  min-width: 0;
+}
+.admin-layout :is(button, .admin-badge, .btn-primary)[class*="primary"] {
+  color: white;
+}
+.night .admin-layout :is(input, textarea, select) {
+  background: #15152b;
+}
+#page-course-detail .tab-navigation {
+  flex-wrap: wrap;
+}
+#page-course-detail .tab-btn {
+  white-space: normal;
+}
+.night
+  :is(
+    .tab-btn.active,
+    .tech-tag,
+    .section-header .tag,
+    .form-footer a,
+    .forgot-link
+  ) {
+  color: #c6bcff;
+}
+.night .ev-plan button[aria-pressed="true"],
+.night .btn-primary {
+  color: white;
+}
+.night
+  :is(.login-form, .login-right, .profile-content, .profile-sidebar)
+  input::placeholder {
+  color: #a7a8c3;
+}
+:root:not(.night) #page-about .stat-card:nth-child(2) h3 {
+  color: #006a65 !important;
+}
+:root:not(.night) #page-about .stat-card:nth-child(3) h3 {
+  color: #885900 !important;
+}
+.night #page-about .stat-card h3 {
+  color: #bcb2ff !important;
+}
+.night .meeting-detail-content {
+  background: var(--surface-soft);
+}
+@media (max-width: 650px) {
+  .admin-courses-header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .admin-layout [style*="grid-template-columns: 1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+.night body {
+  --link-ink: #c5bcff;
+}
+.resume-preview {
+  overflow-wrap: anywhere;
+}
+.resume-preview p {
+  white-space: pre-wrap;
+}
+@media print {
+  body:has(#page-resume)
+    :is(.page-header, .resume-form, .chatbot-panel, .chatbot-btn) {
+    display: none !important;
+  }
+  body:has(#page-resume)
+    :is(.resume-preview, .section, .container, .resume-builder) {
+    display: block !important;
+    position: static;
+    padding: 0;
+    margin: 0;
+    background: white !important;
+    color: #19192a !important;
+    box-shadow: none;
+    border: none;
+  }
+  body:has(#page-resume) .resume-preview * {
+    color: #19192a !important;
+  }
+}

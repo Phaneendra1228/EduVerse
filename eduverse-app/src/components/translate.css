@@ -1,0 +1,79 @@
+.language-widget {
+  position: fixed;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 16px;
+  z-index: 9999;
+}
+.language-toggle {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 44px;
+  border: 1px solid #ffffff26;
+  background: #1e293b;
+  color: #38bdf8;
+  border-radius: 40px;
+  box-shadow: 0 4px 12px #0003;
+  cursor: pointer;
+}
+.language-toggle:hover {
+  background: #303d55;
+}
+#language-picker {
+  position: fixed;
+  inset: auto auto calc(max(20px, env(safe-area-inset-bottom)) + 54px) 16px;
+  margin: 0;
+  background: var(--panel, #fff);
+  color: var(--text-dark);
+  width: min(320px, calc(100vw - 32px));
+  max-height: 70dvh;
+  border-radius: 16px;
+  border: 1px solid #8884;
+  box-shadow: 0 10px 42px #0003;
+  padding: 16px;
+  font:
+    14px/1.5 var(--font-inter),
+    sans-serif;
+}
+.language-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+#language-picker button {
+  display: flex;
+  align-items: center;
+  padding: 7px 10px;
+  background: #7362ee20;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#language-picker :is(p, .goog-te-gadget) {
+  margin-bottom: 10px;
+  color: inherit;
+}
+#language-picker select.goog-te-combo {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px;
+  font:
+    15px var(--font-inter),
+    sans-serif;
+  border: 1px solid #8888;
+  border-radius: 9px;
+  padding: 10px;
+  color: inherit;
+  background: var(--panel, #fff);
+  cursor: pointer;
+}
+@media print {
+  .language-widget {
+    display: none;
+  }
+}

@@ -13,6 +13,8 @@ const meetingSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  category:{type:String,default:"Sessions"},
+  registrations:[mongoose.Schema.Types.ObjectId],
   attendees: {
     type: Number,
     default: 0,

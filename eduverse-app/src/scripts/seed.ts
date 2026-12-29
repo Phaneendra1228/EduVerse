@@ -1,3 +1,4 @@
+import { hashPassword, isDemoPassword } from "../lib/password";
 import mongoose from 'mongoose';
 import { Course } from '../models/Course';
 import { User } from '../models/User';
@@ -7,6 +8,10 @@ const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/eduver
 
 async function seed() {
   try {
+    const password = process.env.SEED_ADMIN_PASSWORD;
+    if (!password || password.length < 16 || isDemoPassword(password)) {
+      throw new Error("Provide SEED_ADMIN_PASSWORD with at least 16 characters");
+    }
     await mongoose.connect(MONGODB_URI);
     console.log('Connected to MongoDB');
 
@@ -19,7 +24,7 @@ async function seed() {
       title: c.title,
       description: c.desc,
       tag: c.tag,
-      price: parseInt(c.price.replace('$', '')),
+      price: Number(c.price.replace(/[^0-9.]/g,'')),
       rating: c.rating,
       reviews: c.reviews,
       hours: c.hours,
@@ -39,7 +44,7 @@ async function seed() {
       await User.create({
         name: 'Admin',
         email: adminEmail,
-        password: 'admin@123', // Updated to admin@123
+        passwordHash: await hashPassword(password),
         role: 'admin'
       });
       console.log('Created default admin user (admin@eduverse.com)');

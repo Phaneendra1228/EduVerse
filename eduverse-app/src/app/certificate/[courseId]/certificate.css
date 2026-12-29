@@ -235,3 +235,4 @@
     display: none;
   }
 }
+.cert-seal:has(svg)::after { display:none; }

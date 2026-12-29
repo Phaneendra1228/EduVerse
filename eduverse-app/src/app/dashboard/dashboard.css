@@ -285,46 +285,63 @@
     }
     
     /* ========== Dark Mode ========== */
-    body.dark-theme .dashboard-body {
+    html.night body .dashboard-body {
       background: #0a0a1a;
       color: #fff;
     }
-    body.dark-theme .sidebar {
+    html.night body .sidebar {
       background: #111126;
       border-right-color: rgba(255,255,255,0.05);
     }
-    body.dark-theme .sidebar-nav .nav-section { color: #8892b0; }
-    body.dark-theme .sidebar-nav a {
+    html.night body .sidebar-nav .nav-section { color: #8892b0; }
+    html.night body .sidebar-nav a {
       color: #a0aec0;
     }
-    body.dark-theme .sidebar-nav a:hover, body.dark-theme .sidebar-nav a.active {
+    html.night body .sidebar-nav a:hover, html.night body .sidebar-nav a.active {
       background: rgba(255,255,255,0.05);
       color: #fff;
     }
-    body.dark-theme .sidebar-logo { border-bottom-color: rgba(255,255,255,0.05); }
-    body.dark-theme .sidebar-bottom, body.dark-theme .sidebar-user, body.dark-theme .topbar {
+    html.night body .sidebar-logo { border-bottom-color: rgba(255,255,255,0.05); }
+    html.night body .sidebar-bottom, html.night body .sidebar-user, html.night body .topbar {
       background: #111126 !important;
       border-color: rgba(255,255,255,0.05) !important;
     }
-    body.dark-theme .topbar-left h1, body.dark-theme .sidebar-user-info h4 {
+    html.night body .topbar-left h1, html.night body .sidebar-user-info h4 {
       color: #fff;
     }
-    body.dark-theme .stat-card, body.dark-theme .panel {
+    html.night body .stat-card, html.night body .panel {
       background: #111126;
       border-color: rgba(255,255,255,0.05);
     }
-    body.dark-theme .stat-card h3, body.dark-theme .panel-header h3, body.dark-theme .schedule-info h4 {
+    html.night body .stat-card h3, html.night body .panel-header h3, html.night body .schedule-info h4 {
       color: #fff;
     }
-    body.dark-theme .topbar-search input {
+    html.night body .topbar-search input {
       background: #0a0a1a;
       border-color: rgba(255,255,255,0.1);
       color: #fff;
     }
-    body.dark-theme .topbar-icon {
+    html.night body .topbar-icon {
       background: #0a0a1a;
       color: #fff;
     }
-    body.dark-theme .schedule-item {
+    html.night body .schedule-item {
       border-color: rgba(255,255,255,0.05);
     }
+.dashboard-scrim{display:none}
+@media(max-width:768px){
+ .dashboard-scrim{display:block;position:fixed;inset:0;background:#10102566;z-index:999;border:none}
+ .dashboard-body .sidebar.open{z-index:1001}
+ .dashboard-body .topbar-dropdown{position:fixed;right:10px;top:72px;width:min(320px,calc(100vw - 20px))}
+}
+@media(max-width:768px){.dashboard-body .topbar-search{display:flex;min-width:0;flex:1}.dashboard-body .topbar-search input{width:100%;min-width:0}.dashboard-body .topbar-right{gap:6px}}
+
+.dashboard-body .chart-area{margin:24px 0 34px;gap:5px}
+.dashboard-body .chart-bar{min-height:0}
+.dashboard-body .chart-bar small{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;color:var(--text-dark)}
+.dashboard-body .study-link{display:block;text-align:right;margin:0 0 14px;color:var(--text-dark);font-weight:600;font-size:13px}
+.dashboard-body .schedule-item{justify-content:space-between;gap:8px;color:var(--text-dark)}
+.dashboard-body .panel,.dashboard-body .progress-card-info,.dashboard-body .schedule-info{min-width:0;overflow-wrap:anywhere}
+.dashboard-body .schedule-info h4,.dashboard-body .activity-info h4{color:var(--text-dark)}
+.dashboard-body .panel-header{gap:10px;flex-wrap:wrap}
+.dashboard-body .dropdown-list{overflow-wrap:anywhere;max-height:55vh;overflow-y:auto}
